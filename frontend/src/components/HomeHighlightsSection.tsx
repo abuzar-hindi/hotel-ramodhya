@@ -1,7 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { AmenityItem } from "@/data/amenities";
-import type { AttractionItem } from "@/data/attractions";
+import {
+  getAttractionDirectionsUrl,
+  type AttractionItem,
+} from "@/data/attractions";
 
 export default function HomeHighlightsSection({
   amenities,
@@ -86,11 +89,11 @@ export default function HomeHighlightsSection({
                 {attractions.slice(0, 4).map((item) => (
                   <li key={item.title}>
                     <a
-                      href={item.mapUrl}
+                      href={getAttractionDirectionsUrl(item)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="highlight-landmark"
-                      aria-label={`Open ${item.title} on Google Maps`}
+                      aria-label={`Get directions to ${item.title} on Google Maps`}
                     >
                       <span>
                         <span className="highlight-landmark__name">
@@ -101,7 +104,8 @@ export default function HomeHighlightsSection({
                         </span>
                       </span>
                       <span className="highlight-landmark__map">
-                        Map <i className="fas fa-arrow-right" aria-hidden="true" />
+                        Directions{" "}
+                        <i className="fas fa-arrow-right" aria-hidden="true" />
                       </span>
                     </a>
                   </li>

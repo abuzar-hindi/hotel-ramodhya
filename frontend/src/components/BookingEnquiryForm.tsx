@@ -140,7 +140,7 @@ export default function BookingEnquiryForm({
   const submitCurrentEnquiry = async () => {
     if (websiteHoneypot || submitting) return;
 
-    if (!guestName.trim()) {
+    if (guestName.trim().length < 2) {
       setError("Please enter your full name.");
       return;
     }
@@ -198,17 +198,6 @@ export default function BookingEnquiryForm({
         <p className="enquiry-card__desc">{description}</p>
       </div>
 
-      {checkIn && checkOut && nights > 0 ? (
-        <div className="enquiry-dates-pill">
-          <i className="far fa-calendar-alt" aria-hidden="true" />
-          <span>
-            {formatReadableDate(checkIn)} – {formatReadableDate(checkOut)} ·{" "}
-            {nights} {nights === 1 ? "night" : "nights"} · {adults} Adult(s)
-            {children > 0 ? `, ${children} Child(ren)` : ""}
-          </span>
-        </div>
-      ) : null}
-
       <form onSubmit={handleSubmit} className="enquiry-form" noValidate>
         <div className="enquiry-honeypot" aria-hidden="true">
           <label htmlFor={`${formId}-website`}>Leave blank</label>
@@ -228,6 +217,7 @@ export default function BookingEnquiryForm({
               id={`${formId}-name`}
               type="text"
               required
+              minLength={2}
               placeholder="Your full name"
               value={guestName}
               onChange={(e) => {
@@ -243,6 +233,7 @@ export default function BookingEnquiryForm({
               id={`${formId}-phone`}
               type="tel"
               required
+              minLength={7}
               placeholder="+91 9XXXXXXXXX"
               value={phone}
               onChange={(e) => {
@@ -253,120 +244,147 @@ export default function BookingEnquiryForm({
           </div>
         </div>
 
-        <div className="enquiry-form__row">
-          <div className="enquiry-form__field">
-            <label htmlFor={`${formId}-email`}>Email Address</label>
-            <input
-              id={`${formId}-email`}
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                markFormChanged();
-              }}
-            />
-          </div>
+        <details
+          className="enquiry-details enquiry-details--stay"
+          open={!parsed.hasDates}
+        >
+          <summary>
+            <span>
+              <strong>Stay details</strong>
+              <small>
+                {formatReadableDate(checkIn)} – {formatReadableDate(checkOut)} ·{" "}
+                {selectedRoom?.name || "Room"} · {adults} adult
+                {adults === 1 ? "" : "s"}
+                {children > 0 ? `, ${children} child${children === 1 ? "" : "ren"}` : ""}
+              </small>
+            </span>
+            <i className="fas fa-chevron-down" aria-hidden="true" />
+          </summary>
+          <div className="enquiry-details__content">
+            <div className="enquiry-form__row">
+              <div className="enquiry-form__field">
+                <label htmlFor={`${formId}-room`}>Room type</label>
+                <select
+                  id={`${formId}-room`}
+                  value={roomSlug}
+                  onChange={(e) => {
+                    setRoomSlug(e.target.value);
+                    markFormChanged();
+                  }}
+                >
+                  {availableRooms.map((r) => (
+                    <option key={r.slug} value={r.slug}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="enquiry-form__field">
+                <label htmlFor={`${formId}-adults`}>Adults</label>
+                <select
+                  id={`${formId}-adults`}
+                  value={adults}
+                  onChange={(e) => {
+                    setAdults(Number(e.target.value));
+                    markFormChanged();
+                  }}
+                >
+                  <option value={1}>1 Adult</option>
+                  <option value={2}>2 Adults</option>
+                  <option value={3}>3 Adults</option>
+                  <option value={4}>4 Adults</option>
+                  <option value={5}>5+ Adults</option>
+                </select>
+              </div>
+            </div>
 
-          <div className="enquiry-form__field">
-            <label htmlFor={`${formId}-room`}>Room Type</label>
-            <select
-              id={`${formId}-room`}
-              value={roomSlug}
-              onChange={(e) => {
-                setRoomSlug(e.target.value);
-                markFormChanged();
-              }}
-            >
-              {availableRooms.map((r) => (
-                <option key={r.slug} value={r.slug}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+            <div className="enquiry-form__row">
+              <div className="enquiry-form__field">
+                <label htmlFor={`${formId}-checkin`}>Check-in date *</label>
+                <input
+                  id={`${formId}-checkin`}
+                  type="date"
+                  required
+                  min={today || undefined}
+                  value={checkIn}
+                  onChange={(e) => handleCheckInChange(e.target.value)}
+                />
+              </div>
+              <div className="enquiry-form__field">
+                <label htmlFor={`${formId}-checkout`}>Check-out date *</label>
+                <input
+                  id={`${formId}-checkout`}
+                  type="date"
+                  required
+                  min={minCheckOut || undefined}
+                  value={checkOut}
+                  onChange={(e) => {
+                    setCheckOut(e.target.value);
+                    setError(null);
+                    markFormChanged();
+                  }}
+                />
+              </div>
+            </div>
 
-        <div className="enquiry-form__row">
-          <div className="enquiry-form__field">
-            <label htmlFor={`${formId}-checkin`}>Check-in Date *</label>
-            <input
-              id={`${formId}-checkin`}
-              type="date"
-              required
-              min={today || undefined}
-              value={checkIn}
-              onChange={(e) => handleCheckInChange(e.target.value)}
-            />
+            <div className="enquiry-form__field enquiry-form__field--compact">
+              <label htmlFor={`${formId}-children`}>Children</label>
+              <select
+                id={`${formId}-children`}
+                value={children}
+                onChange={(e) => {
+                  setChildren(Number(e.target.value));
+                  markFormChanged();
+                }}
+              >
+                <option value={0}>0 Children</option>
+                <option value={1}>1 Child</option>
+                <option value={2}>2 Children</option>
+                <option value={3}>3 Children</option>
+              </select>
+            </div>
           </div>
+        </details>
 
-          <div className="enquiry-form__field">
-            <label htmlFor={`${formId}-checkout`}>Check-out Date *</label>
-            <input
-              id={`${formId}-checkout`}
-              type="date"
-              required
-              min={minCheckOut || undefined}
-              value={checkOut}
-              onChange={(e) => {
-                setCheckOut(e.target.value);
-                setError(null);
-                markFormChanged();
-              }}
-            />
+        <details className="enquiry-details">
+          <summary>
+            <span>
+              <strong>Optional details</strong>
+              <small>Email or a note for our reception team</small>
+            </span>
+            <i className="fas fa-chevron-down" aria-hidden="true" />
+          </summary>
+          <div className="enquiry-details__content">
+            <div className="enquiry-form__field">
+              <label htmlFor={`${formId}-email`}>Email address (optional)</label>
+              <input
+                id={`${formId}-email`}
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  markFormChanged();
+                }}
+              />
+            </div>
+            <div className="enquiry-form__field">
+              <label htmlFor={`${formId}-notes`}>
+                Special requests (optional)
+              </label>
+              <textarea
+                id={`${formId}-notes`}
+                rows={3}
+                placeholder="Arrival time or anything else we should know"
+                value={notes}
+                onChange={(e) => {
+                  setNotes(e.target.value);
+                  markFormChanged();
+                }}
+              />
+            </div>
           </div>
-        </div>
-
-        <div className="enquiry-form__row">
-          <div className="enquiry-form__field">
-            <label htmlFor={`${formId}-adults`}>Adults</label>
-            <select
-              id={`${formId}-adults`}
-              value={adults}
-              onChange={(e) => {
-                setAdults(Number(e.target.value));
-                markFormChanged();
-              }}
-            >
-              <option value={1}>1 Adult</option>
-              <option value={2}>2 Adults</option>
-              <option value={3}>3 Adults</option>
-              <option value={4}>4 Adults</option>
-              <option value={5}>5+ Adults</option>
-            </select>
-          </div>
-
-          <div className="enquiry-form__field">
-            <label htmlFor={`${formId}-children`}>Children</label>
-            <select
-              id={`${formId}-children`}
-              value={children}
-              onChange={(e) => {
-                setChildren(Number(e.target.value));
-                markFormChanged();
-              }}
-            >
-              <option value={0}>0 Children</option>
-              <option value={1}>1 Child</option>
-              <option value={2}>2 Children</option>
-              <option value={3}>3 Children</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="enquiry-form__field">
-          <label htmlFor={`${formId}-notes`}>Special Requests / Arrival Time</label>
-          <textarea
-            id={`${formId}-notes`}
-            rows={3}
-            placeholder="Optional: extra mattress request, estimated arrival time, or travel queries..."
-            value={notes}
-            onChange={(e) => {
-              setNotes(e.target.value);
-              markFormChanged();
-            }}
-          />
-        </div>
+        </details>
 
         {error ? (
           <p className="enquiry-form__error" role="alert">

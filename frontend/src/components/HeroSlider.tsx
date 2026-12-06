@@ -41,8 +41,6 @@ export default function HeroSlider({
     return () => window.clearInterval(timer);
   }, [slideCount, paused, currentSlide, showNextSlide]);
 
-  const activeSlide = slides[currentSlide] || slides[0];
-
   const sliderElement = (
     <div
       className={`hero-slider${showOverlay ? " hero-slider--home" : " hero-slider--room"}`}
@@ -138,15 +136,15 @@ export default function HeroSlider({
 
   return (
     <section className="hero-editorial" aria-label="Welcome to Hotel Ramodhya">
-      <div className="site-container">
-        <div className="hero-editorial__header">
+      <div className="hero-editorial__media">
+        {sliderElement}
+        <div className="hero-editorial__content">
           <div className="hero-editorial__copy">
             <h1 className="hero-editorial__title">
-              {activeSlide?.title || "Comfortable Stays on Ram Path, Ayodhya"}
+              A comfortable stay on Ram Path, Ayodhya
             </h1>
             <p className="hero-editorial__desc">
-              {activeSlide?.subtitle ||
-                "Clean, air-conditioned rooms on Ram Path with easy access to Shri Ram Mandir and Ayodhya Dham."}
+              Rest well, just moments from Ayodhya&apos;s sacred landmarks.
             </p>
           </div>
 
@@ -154,14 +152,12 @@ export default function HeroSlider({
             <a href="#check-availability" className="btn btn-primary">
               Check availability
             </a>
-            <Link href="/rooms" className="text-link">
-              Explore rooms{" "}
+            <Link href="/attractions" className="text-link text-link--light">
+              Explore Ayodhya{" "}
               <i className="fas fa-arrow-right" aria-hidden="true" />
             </Link>
           </div>
         </div>
-
-        <div className="hero-editorial__media">{sliderElement}</div>
       </div>
     </section>
   );

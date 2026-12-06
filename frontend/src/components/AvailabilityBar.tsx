@@ -32,8 +32,8 @@ export default function AvailabilityBar({
   initialCheckOut,
   initialAdults = 2,
   initialChildren = 0,
-  heading = "Book Your Stay",
-  subtitle = "Select your check-in and check-out dates to verify availability on Ram Path, Ayodhya.",
+  heading = "Find your dates",
+  subtitle = "Choose your dates and guests to check room availability.",
   onSearch,
 }: AvailabilityBarProps) {
   const router = useRouter();

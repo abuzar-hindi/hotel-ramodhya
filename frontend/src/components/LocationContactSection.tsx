@@ -33,18 +33,21 @@ export default function LocationContactSection({
       aria-label="Hotel location and contact information"
     >
       <div className="site-container">
-        <div className="section-header section-header--center" data-aos="fade-down">
-          <h2 className="section-title">Contact Us</h2>
+        <div
+          className="section-header section-header--center"
+          data-aos="fade-down"
+        >
+          <h2 className="section-title">Visit Hotel Ramodhya</h2>
           <div className="section-rule" />
           <p className="section-subtitle">
-            Reach our reception desk in Jalpa Colony along Ram Path for room
-            enquiries, tariff details, or arrival directions in Ayodhya.
+            Find us on Ram Path, Ayodhya. Our reception is here to help with
+            your stay.
           </p>
         </div>
 
         <div className="location-grid" data-aos="fade-up">
           <div className="location-card">
-            <h3 className="location-card__heading">Front Desk &amp; Timings</h3>
+            <h3 className="location-card__heading">{hotelName}</h3>
 
             <ul className="location-card__list">
               <li>
@@ -62,7 +65,7 @@ export default function LocationContactSection({
                   <i className="fas fa-phone-alt" />
                 </span>
                 <div>
-                  <strong>Call Us</strong>
+                  <strong>Reception</strong>
                   <p>
                     <a href={`tel:${phonePrimary}`}>{phonePrimary}</a>
                     {phoneSecondary ? (
@@ -71,18 +74,6 @@ export default function LocationContactSection({
                         <a href={`tel:${phoneSecondary}`}>{phoneSecondary}</a>
                       </>
                     ) : null}
-                  </p>
-                </div>
-              </li>
-
-              <li>
-                <span className="location-card__icon" aria-hidden="true">
-                  <i className="fas fa-envelope" />
-                </span>
-                <div>
-                  <strong>Email Us</strong>
-                  <p>
-                    <a href={`mailto:${email}`}>{email}</a>
                   </p>
                 </div>
               </li>
@@ -102,31 +93,62 @@ export default function LocationContactSection({
 
             <div className="location-card__actions">
               <a
-                href={whatsappUrl}
+                href={directionsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn btn-primary"
               >
-                <i className="fab fa-whatsapp" aria-hidden="true" /> WhatsApp Desk
+                <i className="fas fa-directions" aria-hidden="true" /> Get
+                directions
+              </a>
+              <a href={`tel:${phonePrimary}`} className="btn btn-outline">
+                <i className="fas fa-phone-alt" aria-hidden="true" /> Call
+                reception
               </a>
               <a
-                href={directionsUrl}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-outline"
+                className="text-link"
               >
-                Get Directions{" "}
-                <i className="fas fa-external-link-alt" aria-hidden="true" />
+                WhatsApp reception
               </a>
               {!showEnquiryForm ? (
-                <Link href="/contactus#booking-enquiry" className="btn btn-outline">
-                  Send Enquiry
+                <Link
+                  href="/contactus#booking-enquiry"
+                  className="btn btn-outline"
+                >
+                  Room enquiry
                 </Link>
               ) : null}
             </div>
           </div>
 
-          {showEnquiryForm ? (
+          <div className="location-map-wrap location-map-wrap--inline">
+            <iframe
+              src={mapsEmbedUrl}
+              className="location-map-frame"
+              width="100%"
+              height="420"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title="Hotel Ramodhya location map on Ram Path, Ayodhya"
+              allowFullScreen
+            />
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="location-map-directions"
+            >
+              Get directions{" "}
+              <i className="fas fa-external-link-alt" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+
+        {showEnquiryForm ? (
+          <div className="location-enquiry">
             <Suspense
               fallback={
                 <div className="enquiry-card">
@@ -136,8 +158,8 @@ export default function LocationContactSection({
             >
               <BookingEnquiryForm
                 rooms={rooms}
-                heading="Send a Room Enquiry"
-                description="Share your stay dates and contact details. Our front desk will confirm availability and quote the final tariff."
+                heading="Room enquiry"
+                description="Share your name and phone number; we’ll confirm availability with you."
                 contactInfo={{
                   name: hotelName,
                   phonePrimary,
@@ -146,34 +168,6 @@ export default function LocationContactSection({
                 }}
               />
             </Suspense>
-          ) : (
-            <div className="location-map-wrap location-map-wrap--inline">
-              <iframe
-                src={mapsEmbedUrl}
-                className="location-map-frame"
-                width="100%"
-                height="420"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                title="Hotel Ramodhya location map on Ram Path, Ayodhya"
-                allowFullScreen
-              />
-            </div>
-          )}
-        </div>
-
-        {showEnquiryForm ? (
-          <div className="location-map-wrap" data-aos="fade-up">
-            <iframe
-              src={mapsEmbedUrl}
-              className="location-map-frame"
-              width="100%"
-              height="380"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="Hotel Ramodhya location map on Ram Path, Ayodhya"
-              allowFullScreen
-            />
           </div>
         ) : null}
       </div>

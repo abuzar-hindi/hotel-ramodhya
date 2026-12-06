@@ -1,6 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
-import type { AttractionItem } from "@/data/attractions";
+import {
+  getAttractionDirectionsUrl,
+  type AttractionItem,
+} from "@/data/attractions";
 
 interface AttractionsSectionProps {
   attractions: AttractionItem[];
@@ -46,14 +49,13 @@ export default function AttractionsSection({
         <div className="attractions-grid" data-aos="fade-up">
           {attractions.map((item) => (
             <article className="attraction-card" key={item.title}>
-              <a
-                href={item.mapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="attraction-card__link"
-                aria-label={`Get directions to ${item.title} on Google Maps`}
-              >
-                <div className="attraction-card__media">
+              <div className="attraction-card__media">
+                <a
+                  href={item.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`View ${item.title} on Google Maps`}
+                >
                   <Image
                     src={item.image}
                     alt={item.alt}
@@ -63,17 +65,29 @@ export default function AttractionsSection({
                     sizes="(max-width: 767px) 100vw, (max-width: 1100px) 50vw, 380px"
                     className="attraction-card__img"
                   />
+                </a>
+              </div>
+              <div className="attraction-card__body">
+                <h3 className="attraction-card__title">{item.title}</h3>
+                <p className="attraction-card__meta">
+                  <span>{item.subtitle}</span>
+                  {typeof item.roadDistanceKm === "number" &&
+                  Number.isFinite(item.roadDistanceKm) ? (
+                    <span>Approx. {item.roadDistanceKm} km from the hotel</span>
+                  ) : null}
+                </p>
+                <div className="attraction-card__actions">
+                  <a
+                    href={getAttractionDirectionsUrl(item)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-primary"
+                  >
+                    <i className="fas fa-directions" aria-hidden="true" />
+                    Get directions
+                  </a>
                 </div>
-                <div className="attraction-card__body">
-                  <h3 className="attraction-card__title">{item.title}</h3>
-                  <p className="attraction-card__meta">
-                    <span>{item.subtitle}</span>
-                    <span className="attraction-card__map">
-                      View map <i className="fas fa-arrow-right" aria-hidden="true" />
-                    </span>
-                  </p>
-                </div>
-              </a>
+              </div>
             </article>
           ))}
         </div>
