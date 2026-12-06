@@ -6,13 +6,17 @@ import type { FaqItem } from "@/data/faqs";
 
 interface FaqAccordionProps {
   faqs: FaqItem[];
+  centered?: boolean;
 }
 
-export default function FaqAccordion({ faqs }: FaqAccordionProps) {
+export default function FaqAccordion({ faqs, centered = false }: FaqAccordionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="faq-accordion" data-aos="fade-up">
+    <div
+      className={`faq-accordion${centered ? " faq-accordion--center" : ""}`}
+      data-aos="fade-up"
+    >
       {faqs.map((faq, idx) => {
         const isOpen = openIndex === idx;
         return (

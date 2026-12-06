@@ -16,6 +16,8 @@ interface AvailabilityBarProps {
   initialAdults?: number;
   initialChildren?: number;
   floating?: boolean;
+  heading?: string;
+  subtitle?: string;
   onSearch?: (query: {
     checkIn: string;
     checkOut: string;
@@ -30,7 +32,8 @@ export default function AvailabilityBar({
   initialCheckOut,
   initialAdults = 2,
   initialChildren = 0,
-  floating = false,
+  heading = "Book Your Stay",
+  subtitle = "Select your check-in and check-out dates to verify availability on Ram Path, Ayodhya.",
   onSearch,
 }: AvailabilityBarProps) {
   const router = useRouter();
@@ -85,9 +88,15 @@ export default function AvailabilityBar({
     <section
       id={id}
       aria-label="Check room availability"
-      className={`availability-band${floating ? " availability-band--warm" : ""}`}
+      className="availability-band"
     >
       <div className="site-container">
+        <div className="availability-band__head">
+          <h2 className="availability-band__title">{heading}</h2>
+          <div className="availability-band__rule" />
+          <p className="availability-band__subtitle">{subtitle}</p>
+        </div>
+
         <form
           onSubmit={handleSubmit}
           className="availability-card"
@@ -168,7 +177,7 @@ export default function AvailabilityBar({
 
             <div className="availability-submit-wrap">
               <button type="submit" className="btn btn-primary availability-btn">
-                Check availability
+                Search
               </button>
             </div>
           </div>

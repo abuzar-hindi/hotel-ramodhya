@@ -18,6 +18,7 @@ export default function SiteFooter({
   const footerAbout = settings?.footerAbout || SITE_CONFIG.footerAbout;
   const whatsappUrl = settings?.whatsappUrl || SITE_CONFIG.whatsappUrl;
   const directionsUrl = settings?.directionsUrl || SITE_CONFIG.directionsUrl;
+  const mapsEmbedUrl = settings?.mapsEmbedUrl || SITE_CONFIG.mapsEmbedUrl;
   const address = settings?.address || SITE_CONFIG.address;
   const phonePrimary = settings?.phonePrimary || SITE_CONFIG.phonePrimary;
   const phoneSecondary = settings?.phoneSecondary || SITE_CONFIG.phoneSecondary;
@@ -74,15 +75,11 @@ export default function SiteFooter({
             <li>
               <i className="fas fa-phone-alt" aria-hidden="true" />
               <span>
-                <a href={`tel:${phonePrimary}`}>
-                  {phonePrimary}
-                </a>
+                <a href={`tel:${phonePrimary}`}>{phonePrimary}</a>
                 {phoneSecondary ? (
                   <>
                     <br />
-                    <a href={`tel:${phoneSecondary}`}>
-                      {phoneSecondary}
-                    </a>
+                    <a href={`tel:${phoneSecondary}`}>{phoneSecondary}</a>
                   </>
                 ) : null}
               </span>
@@ -94,31 +91,16 @@ export default function SiteFooter({
             <li>
               <i className="far fa-clock" aria-hidden="true" />
               <span>
-                Check-in: {checkInTime} · Check-out:{" "}
-                {checkOutTime}
+                Check-in: {checkInTime} · Check-out: {checkOutTime}
               </span>
             </li>
           </ul>
         </div>
 
         <div className="site-footer__col">
-          <h4 className="site-footer__heading">Explore</h4>
+          <h4 className="site-footer__heading">Explore &amp; Policies</h4>
           <ul className="site-footer__links">
-            {FOOTER_QUICK_LINKS.slice(0, 6).map((link) => (
-              <li key={link.href}>
-                <Link href={link.href} title={link.title}>
-                  <i className="fas fa-chevron-right" aria-hidden="true" />
-                  <span>{link.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="site-footer__col">
-          <h4 className="site-footer__heading">Guest Info</h4>
-          <ul className="site-footer__links">
-            {FOOTER_QUICK_LINKS.slice(6).map((link) => (
+            {FOOTER_QUICK_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} title={link.title}>
                   <i className="fas fa-chevron-right" aria-hidden="true" />
@@ -135,6 +117,21 @@ export default function SiteFooter({
               </li>
             ))}
           </ul>
+        </div>
+
+        <div className="site-footer__col">
+          <h4 className="site-footer__heading">Our Location</h4>
+          <div className="site-footer__map-box">
+            <iframe
+              src={mapsEmbedUrl}
+              className="site-footer__map-frame"
+              width="100%"
+              height="196"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title="Hotel Ramodhya on Google Maps"
+            />
+          </div>
         </div>
       </div>
 

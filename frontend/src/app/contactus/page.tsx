@@ -122,7 +122,7 @@ export default async function ContactUsPage() {
                   href={settings.directionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: "var(--accent)", fontWeight: 600 }}
+                  className="contact-mini-card__link"
                 >
                   Get Directions on Google Maps{" "}
                   <i className="fas fa-external-link-alt" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default async function ContactUsPage() {
                 International Airport, and nearby temple routes.
               </p>
 
-              <div className="location-map-wrap">
+              <div className="location-map-wrap location-map-wrap--inline">
                 <iframe
                   src={settings.mapsEmbedUrl}
                   className="location-map-frame"

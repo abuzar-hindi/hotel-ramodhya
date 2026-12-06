@@ -149,14 +149,12 @@ export default async function DynamicSlugPage({
                 <Link
                   href="/rooms"
                   className="btn btn-primary"
-                  style={{ color: "#ffffff", textDecoration: "none" }}
                 >
                   Check Availability
                 </Link>
                 <Link
                   href="/blogs"
                   className="btn btn-outline"
-                  style={{ color: "var(--ink-dark)", textDecoration: "none" }}
                 >
                   Back to All Articles
                 </Link>
@@ -261,7 +259,7 @@ export default async function DynamicSlugPage({
                 ) : null}
 
                 <div
-                  className="prose-card"
+                  className="prose-card prose-card--soft"
                   style={{ padding: "24px", marginTop: "24px" }}
                 >
                   <h3>Stay Policies &amp; Timings</h3>
@@ -300,7 +298,7 @@ export default async function DynamicSlugPage({
                   defaultRoomSlug={room.slug}
                   rooms={rooms}
                   heading={`Enquire for ${room.name}`}
-                  description="Your selected check-in and check-out dates are carried over automatically. Send your enquiry below or proceed to our online booking desk."
+                  description="Send your enquiry below or proceed to our online booking desk."
                   bookingEngineUrl={room.bookingUrl}
                   contactInfo={{
                     name: settings.name,

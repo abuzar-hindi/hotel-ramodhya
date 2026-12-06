@@ -75,7 +75,7 @@ export default function RoomCard({
             <p className="room-row__meta">{room.hotelName} · Ram Path, Ayodhya</p>
           </div>
           {typeof room.displayedRate === "number" && room.displayedRate > 0 ? (
-            <div className="">
+            <div className="room-row__rate">
               <div className="room-row__rate-val">
                 {formatRateINR(room.displayedRate)}
               </div>
@@ -84,7 +84,7 @@ export default function RoomCard({
           ) : null}
         </div>
 
-        {(occupancyParts.length > 0 || room.bedDetails) ? (
+        {occupancyParts.length > 0 || room.bedDetails ? (
           <div className="room-row__specs">
             {occupancyParts.length > 0 ? (
               <span className="room-row__spec">
@@ -102,15 +102,13 @@ export default function RoomCard({
         ) : null}
 
         <ul className="room-row__highlights" aria-label="Room highlights">
-          {room.highlights.map((item) => (
+          {room.highlights.slice(0, 4).map((item) => (
             <li key={item} className="room-row__highlight-item">
               <i className="fas fa-check" aria-hidden="true" />
               <span>{item}</span>
             </li>
           ))}
         </ul>
-
-        <p className="room-row__desc">{room.shortSummary}</p>
 
         {availabilityNote ? (
           <p className="room-row__note">{availabilityNote}</p>
@@ -120,7 +118,7 @@ export default function RoomCard({
           <Link href={detailHref} className="btn btn-primary">
             View room
           </Link>
-          <Link href={enquiryHref} className="btn btn-outline">
+          <Link href={enquiryHref} className="btn btn-outline-light">
             Send booking enquiry
           </Link>
         </div>

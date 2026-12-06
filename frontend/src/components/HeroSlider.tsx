@@ -81,7 +81,7 @@ export default function HeroSlider({
               alt={slide.alt}
               width={1920}
               height={1080}
-              sizes={showOverlay ? "(max-width: 1024px) 100vw, 60vw" : "100vw"}
+              sizes={showOverlay ? "(max-width: 1024px) 100vw, 90vw" : "100vw"}
               priority={idx === 0}
               loading="eager"
               className="hero-slider__img"
@@ -138,21 +138,25 @@ export default function HeroSlider({
 
   return (
     <section className="hero-editorial" aria-label="Welcome to Hotel Ramodhya">
-      <div className="hero-editorial__grid">
-        <div className="hero-editorial__copy">
-          <h1 className="hero-editorial__title">
-            {activeSlide?.title || "Comfortable stays on Ram Path, Ayodhya"}
-          </h1>
-          <p className="hero-editorial__desc">
-            {activeSlide?.subtitle ||
-              "Rooms on Ram Path with convenient access to Shri Ram Mandir, Hanuman Garhi, and Ayodhya Dham."}
-          </p>
+      <div className="site-container">
+        <div className="hero-editorial__header">
+          <div className="hero-editorial__copy">
+            <h1 className="hero-editorial__title">
+              {activeSlide?.title || "Comfortable Stays on Ram Path, Ayodhya"}
+            </h1>
+            <p className="hero-editorial__desc">
+              {activeSlide?.subtitle ||
+                "Clean, air-conditioned rooms on Ram Path with easy access to Shri Ram Mandir and Ayodhya Dham."}
+            </p>
+          </div>
+
           <div className="hero-editorial__actions">
             <a href="#check-availability" className="btn btn-primary">
               Check availability
             </a>
             <Link href="/rooms" className="text-link">
-              Explore rooms <i className="fas fa-arrow-right" aria-hidden="true" />
+              Explore rooms{" "}
+              <i className="fas fa-arrow-right" aria-hidden="true" />
             </Link>
           </div>
         </div>

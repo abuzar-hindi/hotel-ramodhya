@@ -136,7 +136,7 @@ export default async function PremiumDeluxeRoomPage() {
                   ))}
                 </ul>
 
-                <div className="prose-card" style={{ padding: "24px", marginTop: "24px" }}>
+                <div className="prose-card prose-card--soft" style={{ padding: "24px", marginTop: "24px" }}>
                   <h3>Stay policies &amp; timings</h3>
                   <ul>
                     <li>

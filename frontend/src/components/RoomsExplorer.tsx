@@ -116,15 +116,16 @@ export default function RoomsExplorer({
         onSearch={handleDateSearch}
       />
 
-      <section className="section section--white" aria-label="Available Rooms">
+      <section className="section section--dark" aria-label="Available Rooms">
         <div className="site-container">
           <div className="section-header" data-aos="fade-down">
             <h2 className="section-title">
-              Our Comfortable &amp; Relaxing Rooms
+              Our Accommodation
             </h2>
+            <div className="section-rule" />
             <p className="section-subtitle">
-              Discover thoughtfully designed accommodations that combine comfort,
-              convenience, and modern amenities on Ram Path in Ayodhya.
+              Air-conditioned rooms on Ram Path with attached bathrooms, Wi-Fi,
+              and transparent indicative tariffs.
             </p>
           </div>
 
@@ -185,7 +186,7 @@ export default function RoomsExplorer({
                     "No rooms were returned for those dates. Please adjust your check-in/check-out dates above or contact our front desk for assistance."}
                 </p>
                 <div className="availability-status__actions">
-                  <Link href="/rooms" className="btn btn-outline">
+                  <Link href="/rooms" className="btn btn-outline-light">
                     Reset Dates
                   </Link>
                   <Link
@@ -228,7 +229,7 @@ export default function RoomsExplorer({
                       Try Again
                     </button>
                   ) : null}
-                  <a href={`tel:${phonePrimary}`} className="btn btn-outline">
+                  <a href={`tel:${phonePrimary}`} className="btn btn-outline-light">
                     Call Front Desk
                   </a>
                 </div>

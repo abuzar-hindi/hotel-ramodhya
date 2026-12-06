@@ -139,14 +139,14 @@ function mapRoomDto(dto: BackendRoomDto): RoomItem {
       dto.galleryImages && dto.galleryImages.length > 0
         ? dto.galleryImages
         : [
-            {
-              src:
-                dto.cardImage ||
-                fallback?.cardImage ||
-                "/images/uploads/s_4931/premium_deluxe_room_1__3621.webp",
-              alt: dto.name,
-            },
-          ],
+          {
+            src:
+              dto.cardImage ||
+              fallback?.cardImage ||
+              "/images/uploads/s_4931/premium_deluxe_room_1__3621.webp",
+            alt: dto.name,
+          },
+        ],
     seo: dto.seo || {
       title: `${dto.name} | ${SITE_CONFIG.name}`,
       description: dto.shortSummary || dto.description || "",
@@ -208,8 +208,8 @@ function mapSettingsDto(dto: BackendSettingsDto | null): PublicSiteSettings {
   const homeGalleryFiltered =
     dto.gallery && dto.gallery.length > 0
       ? dto.gallery
-          .filter((g) => g.showOnHome)
-          .map((g) => ({ src: g.src, alt: g.alt }))
+        .filter((g) => g.showOnHome)
+        .map((g) => ({ src: g.src, alt: g.alt }))
       : [];
 
   const homeGallery =
@@ -220,9 +220,9 @@ function mapSettingsDto(dto: BackendSettingsDto | null): PublicSiteSettings {
   const faqs: FaqItem[] =
     dto.faqs && dto.faqs.length > 0
       ? dto.faqs.map((f) => ({
-          question: f.question,
-          answerParts: [{ type: "text", value: f.answer }],
-        }))
+        question: f.question,
+        answerParts: [{ type: "text", value: f.answer }],
+      }))
       : base.faqs;
 
   return {
@@ -295,8 +295,8 @@ export async function fetchPublicBootstrap(): Promise<PublicBootstrapData> {
     : ALL_AMENITIES;
   const homeFiltered = data.amenities
     ? data.amenities
-        .filter((a) => a.showOnHome)
-        .map((a) => ({ name: a.name, icon: a.icon }))
+      .filter((a) => a.showOnHome)
+      .map((a) => ({ name: a.name, icon: a.icon }))
     : [];
   const homeAmenities =
     homeFiltered.length > 0 ? homeFiltered : allAmenities.slice(0, 5);

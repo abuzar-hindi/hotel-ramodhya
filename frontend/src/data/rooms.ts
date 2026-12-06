@@ -72,9 +72,9 @@ export const ROOMS: RoomItem[] = [
     bookingUrl:
       "https://live.ipms247.com/booking/roomwisedata.php?hid=hotelramodhya&roomtypeunkid=6186400000000000001",
     shortSummary:
-      "Elegantly designed air-conditioned accommodation with comfortable double/king-size bedding, complimentary Wi-Fi, flat-screen TV, and attached private bathroom.",
+      "Air-conditioned room with Double/King bed, complimentary Wi-Fi, LED TV, and attached private bathroom.",
     description:
-      "Enjoy a comfortable and relaxing stay in our elegantly designed rooms featuring modern amenities, premium bedding, air conditioning, complimentary Wi-Fi, LED TV, attached bathroom, daily housekeeping, and 24-hour assistance. Perfect for business and leisure travelers seeking comfort, convenience, and exceptional hospitality.",
+      "Clean, air-conditioned room on Ram Path equipped with a Double/King bed, high-speed Wi-Fi, flat-screen TV, and an attached bathroom with hot and cold water. Daily housekeeping and 24-hour front desk assistance are included for pilgrims, families, and business travelers.",
     highlights: [
       "Air Conditioning",
       "Double / King Bed",
