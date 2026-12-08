@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { FOOTER_QUICK_LINKS, SITE_CONFIG } from "@/data/site";
+import { FOOTER_QUICK_LINKS, MAIN_NAV_LINKS, SITE_CONFIG } from "@/data/site";
 import type { PublicSiteSettings } from "@/lib/public-api";
 
 export default function SiteHeader({
@@ -67,9 +67,32 @@ export default function SiteHeader({
           />
           <span className="site-brand__text">
             <span className="site-brand__name">{hotelName}</span>
-            <span className="site-brand__loc">{locality}</span>
           </span>
         </Link>
+
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          <ul className="nav-menu">
+            {MAIN_NAV_LINKS.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`nav-link${isActive ? " is-active" : ""}`}
+                    title={item.title}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
         <div className="site-header__actions">
           <Link

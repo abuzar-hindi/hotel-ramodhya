@@ -1557,6 +1557,10 @@ summary:focus-visible {
   color: var(--ink-dark);
 }
 
+.highlight-amenity > i {
+  color: #b45309;
+}
+
 .highlight-amenity img {
   width: 24px;
   height: 24px;
@@ -1624,15 +1628,24 @@ summary:focus-visible {
 
 .amenity-group--comfort {
   background: var(--bg-soft-gold);
+  --amenity-cell-color: #392319;
+  --amenity-cell-hover-background: #fff2d6;
+  --amenity-cell-hover-color: #392319;
 }
 
 .amenity-group--services {
   background: var(--bg-warm-bronze);
   border-color: var(--border-dark);
+  --amenity-cell-color: #fff7e8;
+  --amenity-cell-hover-background: var(--bg-warm-bronze);
+  --amenity-cell-hover-color: #fff7e8;
 }
 
 .amenity-group--convenience {
   background: #fff7e8;
+  --amenity-cell-color: #392319;
+  --amenity-cell-hover-background: #fff2d6;
+  --amenity-cell-hover-color: #392319;
 }
 
 .amenity-group__title {
@@ -1666,12 +1679,18 @@ summary:focus-visible {
 .amenity-group--services .amenity-cell {
   background: var(--bg-dark-bronze);
   border-color: var(--border-dark);
+  color: var(--amenity-cell-color);
+}
+
+.amenity-group--services .amenity-cell__icon img {
+  filter: brightness(0) invert(1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .amenity-cell:hover {
-    background-color: #fff2d6;
+    background-color: var(--amenity-cell-hover-background, #fff2d6);
     border-color: var(--accent-gold);
+    color: var(--amenity-cell-hover-color, #392319);
   }
 
   .amenity-cell:hover .amenity-cell__icon img {
@@ -1685,6 +1704,7 @@ summary:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  color: currentColor;
 }
 
 .amenity-cell__icon img {
@@ -1698,12 +1718,8 @@ summary:focus-visible {
   font-family: var(--font-body);
   font-size: 0.94rem;
   font-weight: 500;
-  color: #392319;
+  color: currentColor;
   line-height: 1.35;
-}
-
-.amenity-group--services .amenity-cell__title {
-  color: #fff7e8;
 }
 
 /* =========================================

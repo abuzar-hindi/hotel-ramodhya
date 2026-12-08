@@ -528,7 +528,7 @@ export async function seedDefaultHotelData(): Promise<{
       locality: "Ram Path, Ayodhya",
       shortAddress: "Jalpa Colony, Ram Path, Ayodhya - 224001",
       address:
-        "Behind Tiles Studio 5/5/7C/4 Jalpa Colony, Rampath, Ayodhya - 224001",
+        "Jalpa Colony, Rampath, Ayodhya - 224001",
       phonePrimary: "+919196292606",
       phoneSecondary: "05278428647",
       email: "ramodhyafzd@gmail.com",

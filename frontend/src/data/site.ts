@@ -19,7 +19,7 @@ export const SITE_CONFIG = {
   region: "Uttar Pradesh",
   postalCode: "224001",
   country: "IN",
-  address: "Behind Tiles Studio 5/5/7C/4 Jalpa Colony, Rampath, Ayodhya - 224001",
+  address: "Jalpa Colony, Rampath, Ayodhya - 224001",
   shortAddress: "Jalpa Colony, Ram Path, Ayodhya - 224001",
   phonePrimary: "+919196292606",
   phoneSecondary: "05278428647",
@@ -44,14 +44,66 @@ export const SITE_CONFIG = {
     "Hotel Ramodhya offers a comfortable and welcoming stay on Ram Path in Ayodhya for pilgrims, families, and travelers seeking convenience and relaxation near the city's revered temples and landmarks.",
 } as const;
 
+export const MAIN_NAV_LINKS: NavItem[] = [
+  {
+    label: "Home",
+    href: "/",
+    title: "Hotel Ramodhya Homepage in Ram Path, Ayodhya",
+    ariaLabel: "Hotel Ramodhya Homepage",
+  },
+  {
+    label: "About",
+    href: "/about",
+    title: "About Hotel Ramodhya in Ram Path, Ayodhya",
+    ariaLabel: "About Hotel Ramodhya",
+  },
+  {
+    label: "Rooms",
+    href: "/rooms",
+    title: "Rooms at Hotel Ramodhya in Ram Path, Ayodhya",
+    ariaLabel: "Rooms at Hotel Ramodhya",
+  },
+  {
+    label: "Amenities",
+    href: "/amenities",
+    title: "Amenities at Hotel Ramodhya in Ram Path, Ayodhya",
+    ariaLabel: "Amenities at Hotel Ramodhya",
+  },
+  {
+    label: "Gallery",
+    href: "/gallery",
+    title: "Gallery of Hotel Ramodhya in Ram Path, Ayodhya",
+    ariaLabel: "Gallery of Hotel Ramodhya",
+  },
+  {
+    label: "Attractions",
+    href: "/attractions",
+    title: "Nearby Attractions from Hotel Ramodhya, Ayodhya",
+    ariaLabel: "Nearby Attractions in Ayodhya",
+  },
+  {
+    label: "Contact",
+    href: "/contactus",
+    title: "Contact Hotel Ramodhya in Ram Path, Ayodhya",
+    ariaLabel: "Contact Hotel Ramodhya",
+  },
+];
 
 export const FOOTER_QUICK_LINKS: NavItem[] = [
+  ...MAIN_NAV_LINKS.slice(0, 6),
   {
     label: "Blogs",
     href: "/blogs",
     title: "Travel Guides and Blogs | Hotel Ramodhya Ayodhya",
     ariaLabel: "Hotel Ramodhya Travel Blog",
   },
+  {
+    label: "FAQs",
+    href: "/faqs",
+    title: "Frequently Asked Questions | Hotel Ramodhya Ayodhya",
+    ariaLabel: "Hotel Ramodhya FAQs",
+  },
+  MAIN_NAV_LINKS[6],
 ];
 
 export const FOOTER_POLICY_LINKS: NavItem[] = [

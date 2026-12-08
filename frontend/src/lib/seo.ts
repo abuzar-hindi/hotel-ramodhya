@@ -74,7 +74,7 @@ export function hotelNode() {
     name: SITE_CONFIG.name,
     url: SITE_URL,
     description:
-      "Hotel Ramodhya located at Behind Tiles Studio 5/5/7C/4 Jalpa Colony, Rampath, Ayodhya - 224001 offering comfortable accommodation with modern amenities for business and leisure travelers.",
+      "Hotel Ramodhya located at Jalpa Colony, Rampath, Ayodhya - 224001 offering comfortable accommodation with modern amenities for business and leisure travelers.",
     telephone: SITE_CONFIG.phonePrimary,
     email: SITE_CONFIG.email,
     image: absoluteUrl(SITE_CONFIG.ogImage),

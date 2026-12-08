@@ -17,7 +17,7 @@ export default function AmenityIcon({ icon, size }: AmenityIconProps) {
         className="fas fa-concierge-bell"
         aria-hidden="true"
         style={{
-          color: "#b45309",
+          color: "currentColor",
           fontSize: `${Math.round(size * 0.7)}px`,
           lineHeight: 1,
         }}
