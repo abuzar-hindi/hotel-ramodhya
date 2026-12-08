@@ -147,13 +147,13 @@
       "static/chunks/175-e501e27aea3e2eba.js",
       "static/chunks/app/[slug]/page-2f7f04ebf12aa253.js"
     ],
-    "/refund-policy/page": [
+    "/cancellation-policy/page": [
       "static/chunks/webpack-2e61ad1b465c8f20.js",
       "static/chunks/4bd1b696-c023c6e3521b1417.js",
       "static/chunks/255-73938ce8a8eac1ad.js",
       "static/chunks/main-app-9d345fd7c62fdf18.js",
       "static/chunks/356-ff1d9d04a194988b.js",
-      "static/chunks/app/refund-policy/page-f1280bb4cd7e808e.js"
+      "static/chunks/app/cancellation-policy/page-f1280bb4cd7e808e.js"
     ],
     "/rooms/page": [
       "static/chunks/webpack-2e61ad1b465c8f20.js",

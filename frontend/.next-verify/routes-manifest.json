@@ -84,10 +84,10 @@
       "regex": "^(?!/_next)/terms-and-conditions\\.html(?:/)?$"
     },
     {
-      "source": "/refund-policy.html",
-      "destination": "/refund-policy",
+      "source": "/cancellation-policy.html",
+      "destination": "/cancellation-policy",
       "statusCode": 308,
-      "regex": "^(?!/_next)/refund-policy\\.html(?:/)?$"
+      "regex": "^(?!/_next)/cancellation-policy\\.html(?:/)?$"
     },
     {
       "source": "/smart-hotel-booking-tips-for-a-comfortable-ayodhya-stay-experience.html",
@@ -204,10 +204,10 @@
       "namedRegex": "^/privacy\\-policy(?:/)?$"
     },
     {
-      "page": "/refund-policy",
-      "regex": "^/refund\\-policy(?:/)?$",
+      "page": "/cancellation-policy",
+      "regex": "^/cancellation\\-policy(?:/)?$",
       "routeKeys": {},
-      "namedRegex": "^/refund\\-policy(?:/)?$"
+      "namedRegex": "^/cancellation\\-policy(?:/)?$"
     },
     {
       "page": "/robots.txt",

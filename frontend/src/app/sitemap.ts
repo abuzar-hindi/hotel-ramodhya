@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { path: "/contactus", priority: 0.9 },
       { path: "/privacy-policy", priority: 0.9 },
       { path: "/terms-and-conditions", priority: 0.9 },
-      { path: "/refund-policy", priority: 0.9 },
+      { path: "/cancellation-policy", priority: 0.9 },
     ];
 
   const roomRoutes = rooms.map((room) => ({

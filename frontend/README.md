@@ -56,7 +56,7 @@ The frontend implements the full guest flow (`Check dates -> View room types -> 
 
 All canonical App Router pages and permanent `308` `.html` redirects (`next.config.ts`) are active:
 - `/` (`/index.html` -> `/` 308 redirect)
-- `/about`, `/rooms`, `/hotel-ramodhya-premium-deluxe-room`, `/amenities`, `/gallery`, `/attractions`, `/blogs`, `/faqs`, `/contactus`, `/privacy-policy`, `/terms-and-conditions`, `/refund-policy`
+- `/about`, `/rooms`, `/hotel-ramodhya-premium-deluxe-room`, `/amenities`, `/gallery`, `/attractions`, `/blogs`, `/faqs`, `/contactus`, `/privacy-policy`, `/terms-and-conditions`, `/cancellation-policy`
 - 5 travel article routes via `src/app/[slug]/page.tsx`
 - Custom 404 via `src/app/not-found.tsx`
 - Technical SEO routes: `/sitemap.xml`, `/robots.txt`, `/google22cf1ee918fad0cb.html`

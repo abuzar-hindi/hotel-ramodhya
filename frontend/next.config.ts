@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
       "contactus",
       "privacy-policy",
       "terms-and-conditions",
-      "refund-policy",
+      "cancellation-policy",
       "smart-hotel-booking-tips-for-a-comfortable-ayodhya-stay-experience",
       "hotel-location-tips-for-a-smoother-ayodhya-travel-experience",
       "comfortable-hotel-stay-tips-after-a-long-journey-to-ayodhya",

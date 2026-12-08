@@ -1,8 +1,8 @@
-// File: C:\Users\ziddi\Downloads\hotelramodhya4931\frontend\src\app\refund-policy\page.tsx
-import * as entry from '../../../../src/app/refund-policy/page.js'
+// File: C:\Users\ziddi\Downloads\hotelramodhya4931\frontend\src\app\cancellation-policy\page.tsx
+import * as entry from '../../../../src/app/cancellation-policy/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
-type TEntry = typeof import('../../../../src/app/refund-policy/page.js')
+type TEntry = typeof import('../../../../src/app/cancellation-policy/page.js')
 
 type SegmentParams<T extends Object = any> = T extends Record<string, any>
   ? { [K in keyof T]: T[K] extends string ? string | string[] | undefined : never }

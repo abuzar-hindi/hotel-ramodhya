@@ -13,7 +13,7 @@
   "/privacy-policy/page": "/privacy-policy",
   "/hotel-ramodhya-premium-deluxe-room/page": "/hotel-ramodhya-premium-deluxe-room",
   "/[slug]/page": "/[slug]",
-  "/refund-policy/page": "/refund-policy",
+  "/cancellation-policy/page": "/cancellation-policy",
   "/rooms/page": "/rooms",
   "/terms-and-conditions/page": "/terms-and-conditions"
 }

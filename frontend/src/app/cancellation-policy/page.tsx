@@ -12,7 +12,7 @@ import {
 } from "@/lib/seo";
 
 export const metadata: Metadata = buildMetadata({
-  path: "/refund-policy",
+  path: "/cancellation-policy",
   title: "Cancellation & Refund Policy | Hotel Ramodhya on Ram Path, Ayodhya",
   description:
     "Read the cancellation timeline and refund eligibility rules for reservations at Hotel Ramodhya on Ram Path, Ayodhya.",
@@ -24,7 +24,7 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default function RefundPolicyPage() {
-  const pageUrl = absoluteUrl("/refund-policy");
+  const pageUrl = absoluteUrl("/cancellation-policy");
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -37,9 +37,9 @@ export default function RefundPolicyPage() {
         about: { "@id": `${SITE_URL}/#hotel` },
         breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
       },
-      breadcrumbNode("/refund-policy", [
+      breadcrumbNode("/cancellation-policy", [
         { name: "Home", path: "/" },
-        { name: "Refund Policy", path: "/refund-policy" },
+        { name: "Cancellation Policy", path: "/cancellation-policy" },
       ]),
       hotelNode(),
       organizationNode(),

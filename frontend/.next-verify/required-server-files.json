@@ -358,8 +358,8 @@
         "permanent": true
       },
       {
-        "source": "/refund-policy.html",
-        "destination": "/refund-policy",
+        "source": "/cancellation-policy.html",
+        "destination": "/cancellation-policy",
         "permanent": true
       },
       {
