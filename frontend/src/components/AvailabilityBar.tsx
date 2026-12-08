@@ -1,12 +1,25 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
+import GuestCountControl from "@/components/GuestCountControl";
+import BrandedLoader from "@/components/BrandedLoader";
 import {
   addDays,
   buildRoomsSearchHref,
+  formatReadableDate,
   getDefaultAvailabilityDates,
+  lookupAvailability,
   validateAvailabilityDates,
+  type AvailabilityQuery,
+  type AvailabilityResult,
 } from "@/lib/availability";
 
 interface AvailabilityBarProps {
@@ -18,12 +31,8 @@ interface AvailabilityBarProps {
   floating?: boolean;
   heading?: string;
   subtitle?: string;
-  onSearch?: (query: {
-    checkIn: string;
-    checkOut: string;
-    adults: number;
-    children: number;
-  }) => void;
+  onResultsReady?: (query: AvailabilityQuery, result: AvailabilityResult) => void;
+  onAfterViewRooms?: () => void;
 }
 
 export default function AvailabilityBar({
@@ -34,16 +43,30 @@ export default function AvailabilityBar({
   initialChildren = 0,
   heading = "Find your dates",
   subtitle = "Choose your dates and guests to check room availability.",
-  onSearch,
+  onResultsReady,
+  onAfterViewRooms,
 }: AvailabilityBarProps) {
   const router = useRouter();
   const baseId = useId();
+  const checkInInputRef = useRef<HTMLInputElement | null>(null);
+  const searchBtnRef = useRef<HTMLButtonElement | null>(null);
+  const dialogPrimaryBtnRef = useRef<HTMLButtonElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+
   const [today, setToday] = useState("");
   const [checkIn, setCheckIn] = useState(initialCheckIn || "");
   const [checkOut, setCheckOut] = useState(initialCheckOut || "");
   const [adults, setAdults] = useState(initialAdults);
   const [children, setChildren] = useState(initialChildren);
   const [error, setError] = useState<string | null>(null);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [activeQuery, setActiveQuery] = useState<AvailabilityQuery | null>(null);
+  const [dialogResult, setDialogResult] = useState<AvailabilityResult | null>(
+    null
+  );
 
   useEffect(() => {
     const defaults = getDefaultAvailabilityDates();
@@ -54,7 +77,46 @@ export default function AvailabilityBar({
     setChildren(initialChildren);
   }, [initialCheckIn, initialCheckOut, initialAdults, initialChildren]);
 
-  const minCheckOut = checkIn ? addDays(checkIn, 1) : today ? addDays(today, 1) : "";
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  const closeDialog = useCallback((focusTarget: "checkin" | "search" | "none" = "search") => {
+    abortControllerRef.current?.abort();
+    setSearching(false);
+    setDialogOpen(false);
+    if (focusTarget === "checkin") {
+      requestAnimationFrame(() => checkInInputRef.current?.focus());
+    } else if (focusTarget === "search") {
+      requestAnimationFrame(() => searchBtnRef.current?.focus());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeDialog("search");
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [dialogOpen, closeDialog]);
+
+  useEffect(() => {
+    if (dialogOpen && !searching && dialogResult) {
+      requestAnimationFrame(() => dialogPrimaryBtnRef.current?.focus());
+    }
+  }, [dialogOpen, searching, dialogResult]);
+
+  const minCheckOut = checkIn
+    ? addDays(checkIn, 1)
+    : today
+      ? addDays(today, 1)
+      : "";
 
   const handleCheckInChange = (nextCheckIn: string) => {
     setCheckIn(nextCheckIn);
@@ -64,8 +126,53 @@ export default function AvailabilityBar({
     }
   };
 
+  const runSearch = useCallback(
+    async (query: AvailabilityQuery) => {
+      if (searching) return;
+
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const reqId = requestSeqRef.current + 1;
+      requestSeqRef.current = reqId;
+
+      setActiveQuery(query);
+      setDialogResult(null);
+      setSearching(true);
+      setDialogOpen(true);
+
+      try {
+        const res = await lookupAvailability(query, {
+          signal: controller.signal,
+        });
+        if (requestSeqRef.current !== reqId) return;
+        setDialogResult(res);
+        setSearching(false);
+        if (onResultsReady && (res.state === "available" || res.state === "no_availability")) {
+          onResultsReady(query, res);
+        }
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+        if (requestSeqRef.current !== reqId) return;
+        setDialogResult({
+          state: "error",
+          query,
+          nights: 0,
+          rooms: [],
+          isLiveBackend: true,
+          message:
+            "Unable to check room availability right now. Please try again.",
+        });
+        setSearching(false);
+      }
+    },
+    [searching, onResultsReady]
+  );
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (searching) return;
+
     const validationError = validateAvailabilityDates(
       checkIn,
       checkOut,
@@ -76,11 +183,20 @@ export default function AvailabilityBar({
       return;
     }
 
-    const query = { checkIn, checkOut, adults, children };
-    if (onSearch) {
-      onSearch(query);
+    setError(null);
+    void runSearch({ checkIn, checkOut, adults, children });
+  };
+
+  const handleViewRooms = () => {
+    if (!activeQuery) return;
+    setDialogOpen(false);
+    if (onResultsReady) {
+      if (dialogResult) {
+        onResultsReady(activeQuery, dialogResult);
+      }
+      onAfterViewRooms?.();
     } else {
-      router.push(buildRoomsSearchHref(query));
+      router.push(`${buildRoomsSearchHref(activeQuery)}#rooms-results`);
     }
   };
 
@@ -108,6 +224,7 @@ export default function AvailabilityBar({
                 Check-in
               </label>
               <input
+                ref={checkInInputRef}
                 id={`${baseId}-checkin`}
                 name="checkIn"
                 type="date"
@@ -138,46 +255,32 @@ export default function AvailabilityBar({
               />
             </div>
 
-            <div className="availability-field">
-              <label htmlFor={`${baseId}-adults`} className="availability-label">
-                Adults
-              </label>
-              <select
-                id={`${baseId}-adults`}
-                name="adults"
-                className="availability-input"
-                value={adults}
-                onChange={(e) => setAdults(Number(e.target.value))}
-              >
-                <option value={1}>1 Adult</option>
-                <option value={2}>2 Adults</option>
-                <option value={3}>3 Adults</option>
-                <option value={4}>4 Adults</option>
-                <option value={5}>5+ Adults</option>
-              </select>
-            </div>
+            <GuestCountControl
+              label="Adults"
+              value={adults}
+              min={1}
+              max={25}
+              onChange={setAdults}
+              className="availability-field"
+            />
 
-            <div className="availability-field">
-              <label htmlFor={`${baseId}-children`} className="availability-label">
-                Children
-              </label>
-              <select
-                id={`${baseId}-children`}
-                name="children"
-                className="availability-input"
-                value={children}
-                onChange={(e) => setChildren(Number(e.target.value))}
-              >
-                <option value={0}>0 Children</option>
-                <option value={1}>1 Child</option>
-                <option value={2}>2 Children</option>
-                <option value={3}>3 Children</option>
-              </select>
-            </div>
+            <GuestCountControl
+              label="Children"
+              value={children}
+              min={0}
+              max={15}
+              onChange={setChildren}
+              className="availability-field"
+            />
 
             <div className="availability-submit-wrap">
-              <button type="submit" className="btn btn-primary availability-btn">
-                Search
+              <button
+                ref={searchBtnRef}
+                type="submit"
+                className="btn btn-primary availability-btn"
+                disabled={searching}
+              >
+                {searching ? "Checking..." : "Search"}
               </button>
             </div>
           </div>
@@ -189,6 +292,135 @@ export default function AvailabilityBar({
           ) : null}
         </form>
       </div>
+
+      {dialogOpen ? (
+        <div
+          className="avail-dialog-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDialog("search");
+          }}
+        >
+          <div
+            className="avail-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`${baseId}-dialog-title`}
+          >
+            <div className="avail-dialog__head">
+              <h3 id={`${baseId}-dialog-title`} className="avail-dialog__title">
+                {searching
+                  ? "Checking Availability"
+                  : dialogResult?.state === "available"
+                    ? "Rooms Available"
+                    : dialogResult?.state === "no_availability"
+                      ? "No Rooms Available"
+                      : "Availability Check"}
+              </h3>
+              <button
+                type="button"
+                className="avail-dialog__close"
+                aria-label="Close availability dialog"
+                onClick={() => closeDialog("search")}
+              >
+                <i className="fas fa-times" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="avail-dialog__body">
+              {activeQuery ? (
+                <div className="avail-dialog__dates">
+                  {formatReadableDate(activeQuery.checkIn)} –{" "}
+                  {formatReadableDate(activeQuery.checkOut)} ·{" "}
+                  {activeQuery.adults} Adult
+                  {activeQuery.adults === 1 ? "" : "s"}
+                  {activeQuery.children > 0
+                    ? `, ${activeQuery.children} Child${
+                        activeQuery.children === 1 ? "" : "ren"
+                      }`
+                    : ""}
+                </div>
+              ) : null}
+
+              {searching ? (
+                <BrandedLoader label="Checking availability" compact />
+              ) : dialogResult?.state === "available" ? (
+                <p className="avail-dialog__summary">
+                  {dialogResult.rooms.length} room{" "}
+                  {dialogResult.rooms.length === 1 ? "category" : "categories"}{" "}
+                  available for your {dialogResult.nights}-night stay. Compare
+                  options and meal plans below.
+                </p>
+              ) : dialogResult?.state === "no_availability" ? (
+                <p className="avail-dialog__summary">
+                  No rooms available for these dates. Please choose different
+                  dates or adjust your stay window.
+                </p>
+              ) : (
+                <p className="avail-dialog__summary" role="alert">
+                  {dialogResult?.message ||
+                    "We could not complete the availability check right now."}
+                </p>
+              )}
+            </div>
+
+            {!searching && dialogResult ? (
+              <div className="avail-dialog__actions">
+                {dialogResult.state === "available" ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => closeDialog("search")}
+                    >
+                      Close
+                    </button>
+                    <button
+                      ref={dialogPrimaryBtnRef}
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={handleViewRooms}
+                    >
+                      View rooms
+                    </button>
+                  </>
+                ) : dialogResult.state === "no_availability" ? (
+                  <>
+                    <button
+                      ref={dialogPrimaryBtnRef}
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => closeDialog("checkin")}
+                    >
+                      Change dates
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      onClick={() => closeDialog("checkin")}
+                    >
+                      Change dates
+                    </button>
+                    <button
+                      ref={dialogPrimaryBtnRef}
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => {
+                        if (activeQuery) void runSearch(activeQuery);
+                      }}
+                    >
+                      Retry
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

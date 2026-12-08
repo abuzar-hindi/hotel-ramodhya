@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/data/site";
-import { ROOMS } from "@/data/rooms";
 import { BLOG_ARTICLES } from "@/data/blogs";
+import { fetchPublicBootstrap } from "@/lib/public-api";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date("2026-06-18");
+  const { rooms } = await fetchPublicBootstrap();
 
   const staticRoutes: Array<{
     path: string;
@@ -24,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       { path: "/refund-policy", priority: 0.9 },
     ];
 
-  const roomRoutes = ROOMS.map((room) => ({
+  const roomRoutes = rooms.map((room) => ({
     url: `${SITE_URL}/${room.slug}`,
     lastModified,
     changeFrequency: "monthly" as const,

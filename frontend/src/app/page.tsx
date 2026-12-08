@@ -7,11 +7,12 @@ import HomeRoomShowcase from "@/components/HomeRoomShowcase";
 import HomeHighlightsSection from "@/components/HomeHighlightsSection";
 import GallerySlider from "@/components/GallerySlider";
 import LocationContactSection from "@/components/LocationContactSection";
+import HowToReachSection from "@/components/HowToReachSection";
 import FaqAccordion from "@/components/FaqAccordion";
 import JsonLd from "@/components/JsonLd";
-import { ATTRACTIONS } from "@/data/attractions";
+import { FAQS } from "@/data/faqs";
 import { SITE_URL } from "@/data/site";
-import { fetchPublicBootstrap } from "@/lib/public-api";
+import { fetchPublicAmenities, fetchPublicBootstrap } from "@/lib/public-api";
 import {
   absoluteUrl,
   breadcrumbNode,
@@ -36,9 +37,17 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function HomePage() {
-  const { rooms, homeAmenities, settings } = await fetchPublicBootstrap();
-  const homeAttractions = ATTRACTIONS.filter((a) => a.showOnHome);
-  const homeFaqs = settings.faqs.slice(0, 4);
+  const [{ rooms, attractions, settings }, amenitiesResult] = await Promise.all([
+    fetchPublicBootstrap(),
+    fetchPublicAmenities(),
+  ]);
+  const homeAttractionsFiltered = attractions.filter((a) => a.showOnHome);
+  const homeAttractions =
+    homeAttractionsFiltered.length > 0
+      ? homeAttractionsFiltered
+      : attractions.slice(0, 4);
+  const homeFaqs = FAQS.slice(0, 4);
+  const hotelOrigin = `${settings.name}, ${settings.geo.latitude}, ${settings.geo.longitude}`;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -97,8 +106,11 @@ export default async function HomePage() {
 
         {/* 5. White Facilities & Nearby Landmarks */}
         <HomeHighlightsSection
-          amenities={homeAmenities}
+          amenities={amenitiesResult.homeAmenities}
+          amenitiesOk={amenitiesResult.ok}
+          amenitiesError={amenitiesResult.error}
           attractions={homeAttractions}
+          hotelOrigin={hotelOrigin}
         />
 
         {/* 6. Soft Gold Property Gallery */}
@@ -119,7 +131,9 @@ export default async function HomePage() {
           showEnquiryForm
         />
 
-        {/* 8. Soft Gold Frequently Asked Questions */}
+        <HowToReachSection directionsUrl={settings.directionsUrl} />
+
+        {/* 9. Soft Gold Frequently Asked Questions */}
         <section className="section section--warm" aria-label="Frequently Asked Questions">
           <div className="site-container">
             <div className="section-header section-header--center" data-aos="fade-down">

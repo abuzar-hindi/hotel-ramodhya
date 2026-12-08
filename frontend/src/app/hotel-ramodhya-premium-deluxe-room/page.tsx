@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import BreadcrumbBanner from "@/components/BreadcrumbBanner";
 import HeroSlider from "@/components/HeroSlider";
 import BookingEnquiryForm from "@/components/BookingEnquiryForm";
+import RoomTariffsList from "@/components/RoomTariffsList";
 import JsonLd from "@/components/JsonLd";
 import { ROOMS } from "@/data/rooms";
 import { SITE_URL } from "@/data/site";
@@ -126,6 +127,8 @@ export default async function PremiumDeluxeRoomPage() {
                 <h2>{room.name}</h2>
                 <p>{room.description}</p>
 
+                <RoomTariffsList tariffs={room.tariffs} />
+
                 <h2>Room features</h2>
                 <ul className="features-checklist">
                   {room.features.map((feat) => (
@@ -150,7 +153,7 @@ export default async function PremiumDeluxeRoomPage() {
                     </li>
                     <li>
                       See our{" "}
-                      <Link href="/refund-policy">Refund Policy</Link> and{" "}
+                      <Link href="/cancellation-policy">Cancellation Policy</Link> and{" "}
                       <Link href="/terms-and-conditions">Terms of Service</Link>{" "}
                       for full booking guidelines.
                     </li>

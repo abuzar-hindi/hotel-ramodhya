@@ -44,7 +44,11 @@ export default function SecurityPage() {
 
     setSubmitting(true);
     try {
-      const res = await adminApi.changePassword(currentPassword, newPassword);
+      const res = await adminApi.changePassword(
+        currentPassword,
+        newPassword,
+        confirmPassword
+      );
       setCsrfToken(res.csrfToken);
       setCurrentPassword("");
       setNewPassword("");

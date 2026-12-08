@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { RoomItem } from "@/data/rooms";
@@ -28,10 +31,22 @@ export default function RoomCard({
   availabilityStatus,
   availabilityNote,
 }: RoomCardProps) {
-  const detailHref = buildRoomDetailHref(room.slug, availabilityQuery);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const tariffs = room.tariffs || [];
+  const defaultTariff = tariffs.find((t) => t.isDefault) || tariffs[0];
+  const displayNightlyRate = defaultTariff
+    ? defaultTariff.nightlyRate
+    : room.displayedRate;
+
+  const queryWithPlan: Partial<AvailabilityQuery> | undefined = defaultTariff
+    ? { ...(availabilityQuery || {}), mealPlan: defaultTariff.mealPlanCode }
+    : availabilityQuery;
+
+  const detailHref = buildRoomDetailHref(room.slug, queryWithPlan);
   const enquiryHref = buildRoomDetailHref(
     room.slug,
-    availabilityQuery,
+    queryWithPlan,
     "booking-enquiry"
   );
 
@@ -50,15 +65,23 @@ export default function RoomCard({
   return (
     <article className="room-row" data-aos="fade-up">
       <div className="room-row__media">
-        <Image
-          src={room.cardImage}
-          alt={room.cardImageAlt}
-          title={room.cardImageAlt}
-          width={860}
-          height={540}
-          sizes="(max-width: 1024px) 100vw, 55vw"
-          className="room-row__img"
-        />
+        {!imgFailed && room.cardImage ? (
+          <Image
+            src={room.cardImage}
+            alt={room.cardImageAlt}
+            title={room.cardImageAlt}
+            width={860}
+            height={540}
+            sizes="(max-width: 1024px) 100vw, 55vw"
+            className="room-row__img"
+            onError={() => setImgFailed(true)}
+          />
+        ) : (
+          <div className="room-row__img-fallback">
+            <i className="fas fa-bed fa-2x" aria-hidden="true" />
+            <span>{room.name}</span>
+          </div>
+        )}
         {availabilityStatus === "available" ? (
           <span className="room-row__status room-row__status--available">
             Available for selected dates
@@ -72,14 +95,20 @@ export default function RoomCard({
         <div className="room-row__top">
           <div>
             <h3 className="room-row__title">{room.name}</h3>
-            <p className="room-row__meta">{room.hotelName} · Ram Path, Ayodhya</p>
+            <p className="room-row__meta">
+              {room.hotelName} · Ram Path, Ayodhya
+            </p>
           </div>
-          {typeof room.displayedRate === "number" && room.displayedRate > 0 ? (
+          {typeof displayNightlyRate === "number" && displayNightlyRate > 0 ? (
             <div className="room-row__rate">
               <div className="room-row__rate-val">
-                {formatRateINR(room.displayedRate)}
+                {formatRateINR(displayNightlyRate)}
               </div>
-              <p className="room-row__rate-label">per night (indicative)</p>
+              <p className="room-row__rate-label">
+                {tariffs.length > 1
+                  ? `per night (${defaultTariff?.mealPlanCode || "EP"} · ${tariffs.length} plans)`
+                  : "per night (indicative)"}
+              </p>
             </div>
           ) : null}
         </div>
@@ -109,6 +138,17 @@ export default function RoomCard({
             </li>
           ))}
         </ul>
+
+        {tariffs.length > 0 ? (
+          <p className="room-row__note">
+            Meal plans:{" "}
+            {tariffs
+              .map(
+                (t) => `${t.mealPlanCode} (${formatRateINR(t.nightlyRate)}/n)`
+              )
+              .join(" · ")}
+          </p>
+        ) : null}
 
         {availabilityNote ? (
           <p className="room-row__note">{availabilityNote}</p>

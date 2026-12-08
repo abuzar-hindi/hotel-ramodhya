@@ -203,7 +203,9 @@ export default function SettingsPage() {
           <h1 className="page-head__title">Website Settings</h1>
         </div>
         <div className="page-head__actions">
-          {loading ? <RefreshingIndicator /> : null}
+          {loading ? (
+            <RefreshingIndicator label="Refreshing website settings" />
+          ) : null}
           <button
             type="button"
             className="btn btn-outline"

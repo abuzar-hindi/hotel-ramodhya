@@ -13,8 +13,8 @@ export interface NavItem {
 
 export const SITE_CONFIG = {
   name: "Hotel Ramodhya",
-  legalTagline: "Yanolja Cloud Solution",
-  poweredByUrl: "https://www.yanoljacloudsolution.com/",
+  legalTagline: "Abuzar Hindi",
+  poweredByUrl: "https://abuzar-hindi.vercel.app/",
   locality: "Ram Path, Ayodhya",
   region: "Uttar Pradesh",
   postalCode: "224001",
@@ -44,73 +44,14 @@ export const SITE_CONFIG = {
     "Hotel Ramodhya offers a comfortable and welcoming stay on Ram Path in Ayodhya for pilgrims, families, and travelers seeking convenience and relaxation near the city's revered temples and landmarks.",
 } as const;
 
-export const MAIN_NAV_LINKS: NavItem[] = [
-  {
-    label: "Home",
-    href: "/",
-    title: "Hotel Ramodhya Homepage in Ram Path, Ayodhya",
-    ariaLabel: "Hotel Ramodhya Homepage",
-    mobileClass: "home",
-  },
-  {
-    label: "About",
-    href: "/about",
-    title: "About Hotel Ramodhya in Ram Path, Ayodhya",
-    ariaLabel: "About Hotel Ramodhya",
-    mobileClass: "about",
-  },
-  {
-    label: "Rooms",
-    href: "/rooms",
-    title: "Rooms at Hotel Ramodhya in Ram Path, Ayodhya",
-    ariaLabel: "Rooms at Hotel Ramodhya",
-    mobileClass: "rooms",
-  },
-  {
-    label: "Amenities",
-    href: "/amenities",
-    title: "Amenities at Hotel Ramodhya in Ram Path, Ayodhya",
-    ariaLabel: "Amenities at Hotel Ramodhya",
-    mobileClass: "amenities",
-  },
-  {
-    label: "Gallery",
-    href: "/gallery",
-    title: "Gallery of Hotel Ramodhya in Ram Path, Ayodhya",
-    ariaLabel: "Gallery of Hotel Ramodhya",
-    mobileClass: "gallery",
-  },
-  {
-    label: "Attractions",
-    href: "/attractions",
-    title: "Nearby Attractions from Hotel Ramodhya, Ayodhya",
-    ariaLabel: "Nearby Attractions in Ayodhya",
-    mobileClass: "attractions",
-  },
-  {
-    label: "Contact",
-    href: "/contactus",
-    title: "Contact Hotel Ramodhya in Ram Path, Ayodhya",
-    ariaLabel: "Contact Hotel Ramodhya",
-    mobileClass: "contact",
-  },
-];
 
 export const FOOTER_QUICK_LINKS: NavItem[] = [
-  ...MAIN_NAV_LINKS.slice(0, 6),
   {
     label: "Blogs",
     href: "/blogs",
     title: "Travel Guides and Blogs | Hotel Ramodhya Ayodhya",
     ariaLabel: "Hotel Ramodhya Travel Blog",
   },
-  {
-    label: "FAQs",
-    href: "/faqs",
-    title: "Frequently Asked Questions | Hotel Ramodhya Ayodhya",
-    ariaLabel: "Hotel Ramodhya FAQs",
-  },
-  MAIN_NAV_LINKS[6],
 ];
 
 export const FOOTER_POLICY_LINKS: NavItem[] = [
@@ -127,9 +68,9 @@ export const FOOTER_POLICY_LINKS: NavItem[] = [
     ariaLabel: "Terms and conditions of Hotel Ramodhya",
   },
   {
-    label: "Refund Policy",
-    href: "/refund-policy",
-    title: "Cancellation and Refund Policy of Hotel Ramodhya, Ayodhya",
-    ariaLabel: "Refund policy of Hotel Ramodhya",
+    label: "Cancellation Policy",
+    href: "/cancellation-policy",
+    title: "Cancellation Policy of Hotel Ramodhya, Ayodhya",
+    ariaLabel: "Cancellation policy of Hotel Ramodhya",
   },
 ];

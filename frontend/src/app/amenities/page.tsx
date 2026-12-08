@@ -4,7 +4,7 @@ import BreadcrumbBanner from "@/components/BreadcrumbBanner";
 import AmenitiesSection from "@/components/AmenitiesSection";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/data/site";
-import { fetchPublicBootstrap } from "@/lib/public-api";
+import { fetchPublicAmenities } from "@/lib/public-api";
 import {
   absoluteUrl,
   breadcrumbNode,
@@ -28,7 +28,7 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function AmenitiesPage() {
-  const { allAmenities } = await fetchPublicBootstrap();
+  const amenitiesResult = await fetchPublicAmenities();
   const pageUrl = absoluteUrl("/amenities");
   const jsonLd = {
     "@context": "https://schema.org",
@@ -62,7 +62,9 @@ export default async function AmenitiesPage() {
 
       <main id="main-content">
         <AmenitiesSection
-          amenities={allAmenities}
+          categories={amenitiesResult.categories}
+          ok={amenitiesResult.ok}
+          error={amenitiesResult.error}
           heading="Modern amenities for a pleasant stay"
           description="Enjoy essential conveniences including complimentary Wi-Fi, air conditioning, daily housekeeping, elevator access, and 24-hour front desk assistance."
           variant="white"

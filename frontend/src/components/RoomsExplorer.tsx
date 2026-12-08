@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import AvailabilityBar from "@/components/AvailabilityBar";
 import RoomCard from "@/components/RoomCard";
-import { ROOMS, type RoomItem } from "@/data/rooms";
+import type { RoomItem } from "@/data/rooms";
 import { SITE_CONFIG } from "@/data/site";
 import {
   buildRoomsSearchHref,
@@ -16,39 +16,74 @@ import {
   type AvailabilityQuery,
   type AvailabilityResult,
 } from "@/lib/availability";
+import { fetchPublicRoomsCatalog } from "@/lib/public-api";
+import BrandedLoader from "@/components/BrandedLoader";
 
 interface RoomsExplorerProps {
   initialRooms?: RoomItem[];
+  initialCatalogOk?: boolean;
+  initialCatalogError?: string;
   phonePrimary?: string;
 }
 
 export default function RoomsExplorer({
-  initialRooms = ROOMS,
+  initialRooms = [],
+  initialCatalogOk = true,
+  initialCatalogError,
   phonePrimary = SITE_CONFIG.phonePrimary,
 }: RoomsExplorerProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
-
   const parsed = parseAvailabilityFromParams(searchParams);
   const previewState = searchParams.get("state");
+
+  const resultsHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const lookupAbortRef = useRef<AbortController | null>(null);
+  const lookupSeqRef = useRef(0);
+  const lastHandledQueryKeyRef = useRef<string>("");
+
+  const [catalogRooms, setCatalogRooms] = useState<RoomItem[]>(initialRooms);
+  const [catalogOk, setCatalogOk] = useState(initialCatalogOk);
+  const [catalogError, setCatalogError] = useState<string | undefined>(
+    initialCatalogError
+  );
+  const [retryingCatalog, setRetryingCatalog] = useState(false);
 
   const [lookupState, setLookupState] = useState<AvailabilityLookupState>(
     parsed.hasDates ? "loading" : "idle"
   );
+  const [activeQuery, setActiveQuery] = useState<AvailabilityQuery | null>(
+    parsed.hasDates && parsed.checkIn && parsed.checkOut
+      ? {
+          checkIn: parsed.checkIn,
+          checkOut: parsed.checkOut,
+          adults: parsed.adults ?? 2,
+          children: parsed.children ?? 0,
+        }
+      : null
+  );
   const [result, setResult] = useState<AvailabilityResult | null>(null);
 
   const runLookup = useCallback(
-    async (query: AvailabilityQuery, signal?: AbortSignal) => {
+    async (query: AvailabilityQuery) => {
+      lookupAbortRef.current?.abort();
+      const controller = new AbortController();
+      lookupAbortRef.current = controller;
+      const reqId = lookupSeqRef.current + 1;
+      lookupSeqRef.current = reqId;
+
+      setActiveQuery(query);
       setLookupState("loading");
       try {
         const res = await lookupAvailability(query, {
-          signal,
+          signal: controller.signal,
           previewState,
         });
+        if (lookupSeqRef.current !== reqId) return;
         setResult(res);
         setLookupState(res.state);
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
+        if (lookupSeqRef.current !== reqId) return;
         setLookupState("error");
       }
     },
@@ -57,69 +92,123 @@ export default function RoomsExplorer({
 
   useEffect(() => {
     if (!parsed.hasDates || !parsed.checkIn || !parsed.checkOut) {
+      lastHandledQueryKeyRef.current = "";
+      setActiveQuery(null);
       setLookupState("idle");
       setResult(null);
       return;
     }
 
-    const controller = new AbortController();
-    runLookup(
-      {
-        checkIn: parsed.checkIn,
-        checkOut: parsed.checkOut,
-        adults: parsed.adults ?? 2,
-        children: parsed.children ?? 0,
-      },
-      controller.signal
-    );
+    const queryKey = `${parsed.checkIn}|${parsed.checkOut}|${parsed.adults ?? 2}|${parsed.children ?? 0}|${previewState || ""}`;
+    if (lastHandledQueryKeyRef.current === queryKey) {
+      return;
+    }
+    lastHandledQueryKeyRef.current = queryKey;
 
-    return () => controller.abort();
+    void runLookup({
+      checkIn: parsed.checkIn,
+      checkOut: parsed.checkOut,
+      adults: parsed.adults ?? 2,
+      children: parsed.children ?? 0,
+    });
+
+    return () => {
+      lookupAbortRef.current?.abort();
+    };
   }, [
     parsed.hasDates,
     parsed.checkIn,
     parsed.checkOut,
     parsed.adults,
     parsed.children,
+    previewState,
     runLookup,
   ]);
 
-  const activeQuery: Partial<AvailabilityQuery> | undefined = parsed.hasDates
-    ? {
-      checkIn: parsed.checkIn,
-      checkOut: parsed.checkOut,
-      adults: parsed.adults ?? 2,
-      children: parsed.children ?? 0,
+  const handleRetryCatalog = async () => {
+    if (retryingCatalog) return;
+    setRetryingCatalog(true);
+    const res = await fetchPublicRoomsCatalog();
+    setRetryingCatalog(false);
+    if (res.ok) {
+      setCatalogRooms(res.rooms);
+      setCatalogOk(true);
+      setCatalogError(undefined);
+    } else {
+      setCatalogOk(catalogRooms.length > 0);
+      setCatalogError(res.error);
     }
-    : undefined;
+  };
 
-  const handleDateSearch = (query: AvailabilityQuery) => {
-    router.push(buildRoomsSearchHref(query), { scroll: false });
+  const handleDialogResultsReady = useCallback(
+    (query: AvailabilityQuery, nextResult: AvailabilityResult) => {
+      const queryKey = `${query.checkIn}|${query.checkOut}|${query.adults}|${query.children}|${previewState || ""}`;
+      lastHandledQueryKeyRef.current = queryKey;
+      setActiveQuery(query);
+      setResult(nextResult);
+      setLookupState(nextResult.state);
+
+      if (typeof window !== "undefined") {
+        const nextHref = buildRoomsSearchHref(query);
+        window.history.replaceState(null, "", nextHref);
+      }
+    },
+    [previewState]
+  );
+
+  const handleAfterViewRooms = useCallback(() => {
+    const target = document.getElementById("rooms-results");
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => {
+      resultsHeadingRef.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  const handleResetDates = () => {
+    lookupAbortRef.current?.abort();
+    lastHandledQueryKeyRef.current = "";
+    setActiveQuery(null);
+    setResult(null);
+    setLookupState("idle");
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", "/rooms");
+    }
   };
 
   const roomsToRender =
-    result && result.rooms.length > 0
+    lookupState === "available" && result && result.rooms.length > 0
       ? result.rooms
-      : initialRooms.map((room) => ({
-        room,
-        status: undefined,
-        note: undefined,
-      }));
+      : catalogRooms.map((room) => ({
+          room,
+          status: undefined,
+          note: undefined,
+        }));
 
   return (
     <>
       <AvailabilityBar
         id="check-availability"
-        initialCheckIn={parsed.checkIn}
-        initialCheckOut={parsed.checkOut}
-        initialAdults={parsed.adults}
-        initialChildren={parsed.children}
-        onSearch={handleDateSearch}
+        initialCheckIn={activeQuery?.checkIn || parsed.checkIn}
+        initialCheckOut={activeQuery?.checkOut || parsed.checkOut}
+        initialAdults={activeQuery?.adults ?? parsed.adults}
+        initialChildren={activeQuery?.children ?? parsed.children}
+        onResultsReady={handleDialogResultsReady}
+        onAfterViewRooms={handleAfterViewRooms}
       />
 
-      <section className="section section--dark" aria-label="Available Rooms">
+      <section
+        id="rooms-results"
+        className="section section--dark"
+        aria-label="Available Rooms"
+      >
         <div className="site-container">
           <div className="section-header" data-aos="fade-down">
-            <h2 className="section-title">
+            <h2
+              id="rooms-results-heading"
+              ref={resultsHeadingRef}
+              tabIndex={-1}
+              className="section-title"
+            >
               Our Accommodation
             </h2>
             <div className="section-rule" />
@@ -129,74 +218,46 @@ export default function RoomsExplorer({
             </p>
           </div>
 
-          {lookupState === "loading" ? (
+          {lookupState === "loading" && activeQuery ? (
             <div
               className="availability-status availability-status--loading"
-              role="status"
-              aria-live="polite"
             >
-              <div className="availability-status__spinner" aria-hidden="true" />
+              <BrandedLoader label="Checking availability" compact />
               <div>
-                <h3>Checking availability for your dates...</h3>
+                <h3>Availability for your dates</h3>
                 <p>
-                  {parsed.checkIn && parsed.checkOut
-                    ? `${formatReadableDate(parsed.checkIn)} to ${formatReadableDate(parsed.checkOut)} for ${parsed.adults ?? 2} Adults`
-                    : "Please wait while we check room options."}
+                  {formatReadableDate(activeQuery.checkIn)} to{" "}
+                  {formatReadableDate(activeQuery.checkOut)} for{" "}
+                  {activeQuery.adults} Adult
+                  {activeQuery.adults === 1 ? "" : "s"}
                 </p>
               </div>
             </div>
           ) : null}
 
-          {lookupState === "fallback" && result ? (
-            <div
-              className="availability-status availability-status--info"
-              role="status"
-            >
-              <i className="fas fa-calendar-check" aria-hidden="true" />
-              <div>
-                <h3>Selected Stay Dates Preserved</h3>
-                <p>{result.message}</p>
-              </div>
-            </div>
-          ) : null}
-
-          {lookupState === "available" && result ? (
-            <div
-              className="availability-status availability-status--success"
-              role="status"
-            >
-              <i className="fas fa-check-circle" aria-hidden="true" />
-              <div>
-                <h3>Available Room Options</h3>
-                <p>{result.message}</p>
-              </div>
-            </div>
-          ) : null}
-
-          {lookupState === "no_availability" ? (
-            <div
-              className="availability-status availability-status--empty"
-              role="status"
-            >
-              <i className="fas fa-calendar-times" aria-hidden="true" />
-              <div>
-                <h3>No Rooms Available for Selected Dates</h3>
-                <p>
-                  {result?.message ||
-                    "No rooms were returned for those dates. Please adjust your check-in/check-out dates above or contact our front desk for assistance."}
-                </p>
-                <div className="availability-status__actions">
-                  <Link href="/rooms" className="btn btn-outline-light">
-                    Reset Dates
-                  </Link>
-                  <Link
-                    href="/contactus#booking-enquiry"
-                    className="btn btn-primary"
-                  >
-                    Send Booking Enquiry
-                  </Link>
-                </div>
-              </div>
+          {lookupState === "available" && activeQuery ? (
+            <div className="rooms-filter-strip" role="status">
+              <span>
+                Showing available rooms for{" "}
+                <strong>
+                  {formatReadableDate(activeQuery.checkIn)} –{" "}
+                  {formatReadableDate(activeQuery.checkOut)}
+                </strong>{" "}
+                ({activeQuery.adults} Adult{activeQuery.adults === 1 ? "" : "s"}
+                {activeQuery.children > 0
+                  ? `, ${activeQuery.children} Child${
+                      activeQuery.children === 1 ? "" : "ren"
+                    }`
+                  : ""}
+                )
+              </span>
+              <button
+                type="button"
+                className="btn btn-outline-light"
+                onClick={handleResetDates}
+              >
+                Show all rooms
+              </button>
             </div>
           ) : null}
 
@@ -213,18 +274,11 @@ export default function RoomsExplorer({
                     "Please try checking again or send a direct booking enquiry with your dates."}
                 </p>
                 <div className="availability-status__actions">
-                  {parsed.checkIn && parsed.checkOut ? (
+                  {activeQuery ? (
                     <button
                       type="button"
                       className="btn btn-primary"
-                      onClick={() =>
-                        runLookup({
-                          checkIn: parsed.checkIn!,
-                          checkOut: parsed.checkOut!,
-                          adults: parsed.adults ?? 2,
-                          children: parsed.children ?? 0,
-                        })
-                      }
+                      onClick={() => void runLookup(activeQuery)}
                     >
                       Try Again
                     </button>
@@ -237,31 +291,112 @@ export default function RoomsExplorer({
             </div>
           ) : null}
 
-          {lookupState !== "no_availability" && lookupState !== "loading" ? (
-            roomsToRender.length === 0 ? (
-              <div className="availability-status availability-status--empty">
-                <i className="fas fa-bed" aria-hidden="true" />
-                <div>
-                  <h3>Rooms Currently Updating</h3>
-                  <p>
-                    Please contact our front desk directly for room enquiries.
-                  </p>
+          {!catalogOk ? (
+            <div
+              className="availability-status availability-status--error"
+              role="alert"
+            >
+              <i className="fas fa-exclamation-circle" aria-hidden="true" />
+              <div>
+                <h3>Unable to Load Room Catalogue</h3>
+                <p>
+                  {catalogError ||
+                    "Could not reach the hotel server to load published rooms."}
+                </p>
+                <div className="availability-status__actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={retryingCatalog}
+                    onClick={() => void handleRetryCatalog()}
+                  >
+                    {retryingCatalog ? "Retrying..." : "Retry"}
+                  </button>
+                  <a href={`tel:${phonePrimary}`} className="btn btn-outline-light">
+                    Call Front Desk
+                  </a>
                 </div>
               </div>
-            ) : (
+            </div>
+          ) : catalogRooms.length === 0 ? (
+            <div className="availability-status availability-status--empty">
+              <i className="fas fa-bed" aria-hidden="true" />
+              <div>
+                <h3>No Rooms Are Currently Published</h3>
+                <p>
+                  Please contact our front desk directly for current room
+                  options and bookings.
+                </p>
+              </div>
+            </div>
+          ) : lookupState === "no_availability" ? (
+            <div
+              className="availability-status availability-status--empty"
+              role="status"
+            >
+              <i className="fas fa-calendar-times" aria-hidden="true" />
+              <div>
+                <h3>No rooms available for these dates</h3>
+                <p>
+                  All published rooms are sold out for{" "}
+                  {activeQuery
+                    ? `${formatReadableDate(activeQuery.checkIn)} – ${formatReadableDate(activeQuery.checkOut)}`
+                    : "the selected dates"}
+                  . Adjust your dates above or send a direct enquiry.
+                </p>
+                <div className="availability-status__actions">
+                  <button
+                    type="button"
+                    className="btn btn-outline-light"
+                    onClick={handleResetDates}
+                  >
+                    Reset Dates
+                  </button>
+                  <Link
+                    href="/contactus#booking-enquiry"
+                    className="btn btn-primary"
+                  >
+                    Send Booking Enquiry
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {catalogError ? (
+                <div
+                  className="availability-status availability-status--error"
+                  role="alert"
+                >
+                  <i className="fas fa-exclamation-circle" aria-hidden="true" />
+                  <div>
+                    <p>
+                      {catalogError} Showing the previously loaded rooms.
+                    </p>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={retryingCatalog}
+                      onClick={() => void handleRetryCatalog()}
+                    >
+                      {retryingCatalog ? "Retrying..." : "Retry"}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               <div className="rooms-list">
                 {roomsToRender.map(({ room, status, note }) => (
                   <RoomCard
                     key={room.slug}
                     room={room}
-                    availabilityQuery={activeQuery}
+                    availabilityQuery={activeQuery || undefined}
                     availabilityStatus={status}
                     availabilityNote={note}
                   />
                 ))}
               </div>
-            )
-          ) : null}
+            </>
+          )}
         </div>
       </section>
     </>

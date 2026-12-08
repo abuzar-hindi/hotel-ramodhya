@@ -95,17 +95,9 @@ export default function PrivacyPolicyPage() {
               <li>Residential or billing address</li>
               <li>Reservation and booking information</li>
               <li>Check-in and check-out details</li>
-              <li>
-                Government-issued identification documents, where required by
-                law
-              </li>
               <li>Payment-related information</li>
               <li>Guest preferences and special requests</li>
               <li>Information submitted through booking enquiries</li>
-              <li>
-                Technical information such as IP address, browser type, device
-                information, and cookies
-              </li>
             </ul>
 
             <h2>How We Use Your Information</h2>

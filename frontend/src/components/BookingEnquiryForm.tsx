@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { ROOMS, type RoomItem } from "@/data/rooms";
+import { ROOMS, type RoomItem, type RoomTariffItem } from "@/data/rooms";
 import { SITE_CONFIG } from "@/data/site";
 import {
   addDays,
   calculateNights,
+  filterTariffsForStayDates,
   formatReadableDate,
   getDefaultAvailabilityDates,
   parseAvailabilityFromParams,
   submitBookingEnquiry,
   validateAvailabilityDates,
 } from "@/lib/availability";
+import { getPublicApiBaseUrl } from "@/lib/public-api";
+import GuestCountControl from "@/components/GuestCountControl";
 
 interface BookingEnquiryFormProps {
   defaultRoomSlug?: string;
@@ -33,6 +36,15 @@ function createIdempotencyKey(): string {
     return crypto.randomUUID();
   }
   return `enq-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REMEMBER_STORAGE_KEY = "ramodhya_guest_details_v1";
+
+interface RememberedGuestDetails {
+  guestName: string;
+  phone: string;
+  email: string;
 }
 
 export default function BookingEnquiryForm({
@@ -64,8 +76,16 @@ export default function BookingEnquiryForm({
   const [checkOut, setCheckOut] = useState(parsed.checkOut || "");
   const [adults, setAdults] = useState(parsed.adults ?? 2);
   const [children, setChildren] = useState(parsed.children ?? 0);
+  const [selectedTariffId, setSelectedTariffId] = useState<string>("");
+  const [liveTariffsOverride, setLiveTariffsOverride] = useState<{
+    key: string;
+    tariffs: RoomTariffItem[];
+  } | null>(null);
   const [notes, setNotes] = useState("");
   const [websiteHoneypot, setWebsiteHoneypot] = useState("");
+  const [rememberDetails, setRememberDetails] = useState(false);
+  const [hasSavedDetails, setHasSavedDetails] = useState(false);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
   const [error, setError] = useState<string | null>(null);
@@ -87,20 +107,106 @@ export default function BookingEnquiryForm({
   }, [parsed.checkIn, parsed.checkOut, parsed.adults, parsed.children]);
 
   useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(REMEMBER_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<RememberedGuestDetails>;
+      if (saved.guestName) setGuestName(saved.guestName);
+      if (saved.phone) setPhone(saved.phone);
+      if (saved.email) setEmail(saved.email);
+      if (saved.guestName || saved.phone || saved.email) {
+        setRememberDetails(true);
+        setHasSavedDetails(true);
+      }
+    } catch {
+      // Ignore storage read errors in restricted environments
+    }
+  }, []);
+
+  useEffect(() => {
     if (!availableRooms.some((r) => r.slug === roomSlug) && availableRooms[0]) {
       setRoomSlug(availableRooms[0].slug);
     }
   }, [availableRooms, roomSlug]);
 
+  const selectedRoom =
+    availableRooms.find((r) => r.slug === roomSlug) || availableRooms[0];
+
+  const tariffCacheKey = `${selectedRoom?.slug || ""}|${checkIn}|${checkOut}`;
+
+  // Fetch up-to-date tariffs for the chosen room & dates from the backend
+  useEffect(() => {
+    if (!selectedRoom?.slug) return;
+    const controller = new AbortController();
+    const qs = new URLSearchParams();
+    if (checkIn && checkOut && checkOut > checkIn) {
+      qs.set("checkIn", checkIn);
+      qs.set("checkOut", checkOut);
+    }
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+    fetch(
+      `${getPublicApiBaseUrl()}/api/public/rooms/${encodeURIComponent(
+        selectedRoom.slug
+      )}${suffix}`,
+      {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: controller.signal,
+      }
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { room?: { tariffs?: RoomTariffItem[] } } | null) => {
+        if (data?.room?.tariffs) {
+          setLiveTariffsOverride({
+            key: tariffCacheKey,
+            tariffs: data.room.tariffs,
+          });
+        }
+      })
+      .catch(() => { });
+
+    return () => controller.abort();
+  }, [selectedRoom?.slug, checkIn, checkOut, tariffCacheKey]);
+
+  const activeTariffs = useMemo(() => {
+    const base =
+      liveTariffsOverride && liveTariffsOverride.key === tariffCacheKey
+        ? liveTariffsOverride.tariffs
+        : selectedRoom?.tariffs || [];
+    return filterTariffsForStayDates(base, checkIn, checkOut);
+  }, [liveTariffsOverride, tariffCacheKey, selectedRoom?.tariffs, checkIn, checkOut]);
+
+  // Keep selectedTariffId valid & aligned with URL mealPlan param or default
+  useEffect(() => {
+    if (activeTariffs.length === 0) {
+      setSelectedTariffId("");
+      return;
+    }
+    if (selectedTariffId && activeTariffs.some((t) => t.id === selectedTariffId)) {
+      return;
+    }
+    const fromParam = parsed.mealPlan
+      ? activeTariffs.find((t) => t.mealPlanCode === parsed.mealPlan)
+      : undefined;
+    const defaultPlan =
+      fromParam || activeTariffs.find((t) => t.isDefault) || activeTariffs[0];
+    setSelectedTariffId(defaultPlan?.id || "");
+  }, [activeTariffs, selectedTariffId, parsed.mealPlan]);
+
+  const selectedTariff = activeTariffs.find((t) => t.id === selectedTariffId);
+
   const markFormChanged = () => {
-    if (submitOutcome?.ok) {
-      idempotencyKeyRef.current = createIdempotencyKey();
+    if (error) setError(null);
+    if (submitOutcome) {
+      if (submitOutcome.ok || submitOutcome.mode === "backend") {
+        idempotencyKeyRef.current = createIdempotencyKey();
+      }
       setSubmitOutcome(null);
     }
   };
 
-  const selectedRoom =
-    availableRooms.find((r) => r.slug === roomSlug) || availableRooms[0];
   const nights = calculateNights(checkIn, checkOut);
   const minCheckOut = checkIn
     ? addDays(checkIn, 1)
@@ -127,11 +233,14 @@ export default function BookingEnquiryForm({
       `Booking Enquiry — ${hotelName}`,
       `Guest Name: ${guestName || "Guest"}`,
       `Phone: ${phone || "Not provided"}`,
-      email ? `Email: ${email}` : null,
+      email.trim() ? `Email: ${email.trim()}` : null,
       `Room Type: ${selectedRoom?.name || "Premium Deluxe Room"}`,
+      selectedTariff
+        ? `Meal Plan: ${selectedTariff.label} (₹${selectedTariff.nightlyRate.toLocaleString("en-IN")}/night)`
+        : null,
       `Dates: ${stayDates}`,
       `Guests: ${adults} Adult(s), ${children} Child(ren)`,
-      notes ? `Notes: ${notes}` : null,
+      notes.trim() ? `Notes: ${notes.trim()}` : null,
     ]
       .filter(Boolean)
       .join("\n");
@@ -148,6 +257,11 @@ export default function BookingEnquiryForm({
       setError("Please enter a valid contact or WhatsApp phone number.");
       return;
     }
+    const trimmedEmail = email.trim();
+    if (trimmedEmail && !EMAIL_RE.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
+      return;
+    }
     const dateError = validateAvailabilityDates(
       checkIn,
       checkOut,
@@ -158,14 +272,26 @@ export default function BookingEnquiryForm({
       return;
     }
 
+    if (activeTariffs.length > 0 && !selectedTariff) {
+      setError("Please select an available meal plan before submitting.");
+      return;
+    }
+
     setError(null);
     setSubmitting(true);
     const outcome = await submitBookingEnquiry({
       guestName: guestName.trim(),
       phone: phone.trim(),
-      email: email.trim(),
+      email: trimmedEmail,
       roomSlug: selectedRoom?.slug || roomSlug,
       roomName: selectedRoom?.name || "Premium Deluxe Room",
+      ...(selectedTariff
+        ? {
+          tariffId: selectedTariff.id,
+          mealPlanCode: selectedTariff.mealPlanCode,
+          expectedNightlyRate: selectedTariff.nightlyRate,
+        }
+        : {}),
       checkIn,
       checkOut,
       adults,
@@ -175,7 +301,68 @@ export default function BookingEnquiryForm({
       idempotencyKey: idempotencyKeyRef.current,
     });
     setSubmitting(false);
+
+    if (
+      !outcome.ok &&
+      (outcome.code === "TARIFF_UNAVAILABLE" ||
+        outcome.code === "TARIFF_CHANGED")
+    ) {
+      if (outcome.availableTariffs) {
+        setLiveTariffsOverride({
+          key: tariffCacheKey,
+          tariffs: outcome.availableTariffs,
+        });
+        const refreshed = filterTariffsForStayDates(
+          outcome.availableTariffs,
+          checkIn,
+          checkOut
+        );
+        if (outcome.code === "TARIFF_UNAVAILABLE") {
+          setSelectedTariffId(refreshed[0]?.id || "");
+        }
+      }
+      idempotencyKeyRef.current = createIdempotencyKey();
+      setError(outcome.message);
+      return;
+    }
+
+    if (outcome.ok) {
+      try {
+        if (rememberDetails) {
+          const payload: RememberedGuestDetails = {
+            guestName: guestName.trim(),
+            phone: phone.trim(),
+            email: trimmedEmail,
+          };
+          window.localStorage.setItem(
+            REMEMBER_STORAGE_KEY,
+            JSON.stringify(payload)
+          );
+          setHasSavedDetails(true);
+        } else {
+          window.localStorage.removeItem(REMEMBER_STORAGE_KEY);
+          setHasSavedDetails(false);
+        }
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+
     setSubmitOutcome(outcome);
+  };
+
+  const handleClearSavedDetails = () => {
+    try {
+      window.localStorage.removeItem(REMEMBER_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setRememberDetails(false);
+    setHasSavedDetails(false);
+    setGuestName("");
+    setPhone("");
+    setEmail("");
+    setSavedNotice("Saved details cleared from this device.");
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -190,6 +377,10 @@ export default function BookingEnquiryForm({
   const mailtoEnquiryHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
     `Booking Enquiry: ${selectedRoom?.name || hotelName} (${checkIn || "Dates"} - ${checkOut || ""})`
   )}&body=${encodeURIComponent(summaryText)}`;
+
+  const summaryPlanLabel = selectedTariff
+    ? ` · ${selectedTariff.mealPlanCode} (₹${selectedTariff.nightlyRate.toLocaleString("en-IN")}/n)`
+    : "";
 
   return (
     <div id="booking-enquiry" className="enquiry-card">
@@ -246,16 +437,19 @@ export default function BookingEnquiryForm({
 
         <details
           className="enquiry-details enquiry-details--stay"
-          open={!parsed.hasDates}
+          open={!parsed.hasDates || activeTariffs.length > 1}
         >
           <summary>
             <span>
               <strong>Stay details</strong>
               <small>
                 {formatReadableDate(checkIn)} – {formatReadableDate(checkOut)} ·{" "}
-                {selectedRoom?.name || "Room"} · {adults} adult
+                {selectedRoom?.name || "Room"}
+                {summaryPlanLabel} · {adults} adult
                 {adults === 1 ? "" : "s"}
-                {children > 0 ? `, ${children} child${children === 1 ? "" : "ren"}` : ""}
+                {children > 0
+                  ? `, ${children} child${children === 1 ? "" : "ren"}`
+                  : ""}
               </small>
             </span>
             <i className="fas fa-chevron-down" aria-hidden="true" />
@@ -269,6 +463,7 @@ export default function BookingEnquiryForm({
                   value={roomSlug}
                   onChange={(e) => {
                     setRoomSlug(e.target.value);
+                    setSelectedTariffId("");
                     markFormChanged();
                   }}
                 >
@@ -279,23 +474,17 @@ export default function BookingEnquiryForm({
                   ))}
                 </select>
               </div>
-              <div className="enquiry-form__field">
-                <label htmlFor={`${formId}-adults`}>Adults</label>
-                <select
-                  id={`${formId}-adults`}
-                  value={adults}
-                  onChange={(e) => {
-                    setAdults(Number(e.target.value));
-                    markFormChanged();
-                  }}
-                >
-                  <option value={1}>1 Adult</option>
-                  <option value={2}>2 Adults</option>
-                  <option value={3}>3 Adults</option>
-                  <option value={4}>4 Adults</option>
-                  <option value={5}>5+ Adults</option>
-                </select>
-              </div>
+              <GuestCountControl
+                label="Adults"
+                value={adults}
+                min={1}
+                max={5}
+                onChange={(value) => {
+                  setAdults(value);
+                  markFormChanged();
+                }}
+                className="enquiry-form__field guest-counter--enquiry"
+              />
             </div>
 
             <div className="enquiry-form__row">
@@ -327,22 +516,68 @@ export default function BookingEnquiryForm({
               </div>
             </div>
 
-            <div className="enquiry-form__field enquiry-form__field--compact">
-              <label htmlFor={`${formId}-children`}>Children</label>
-              <select
-                id={`${formId}-children`}
+            <div className="enquiry-form__row">
+              <GuestCountControl
+                label="Children"
                 value={children}
-                onChange={(e) => {
-                  setChildren(Number(e.target.value));
+                min={0}
+                max={3}
+                onChange={(value) => {
+                  setChildren(value);
                   markFormChanged();
                 }}
-              >
-                <option value={0}>0 Children</option>
-                <option value={1}>1 Child</option>
-                <option value={2}>2 Children</option>
-                <option value={3}>3 Children</option>
-              </select>
+                className="enquiry-form__field guest-counter--enquiry"
+              />
+
+              {activeTariffs.length > 0 ? (
+                <div className="enquiry-form__field">
+                  <label htmlFor={`${formId}-tariff`}>Meal plan / tariff</label>
+                  <select
+                    id={`${formId}-tariff`}
+                    value={selectedTariffId}
+                    onChange={(e) => {
+                      setSelectedTariffId(e.target.value);
+                      markFormChanged();
+                    }}
+                  >
+                    {activeTariffs.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label} — ₹{t.nightlyRate.toLocaleString("en-IN")}
+                        /night
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </div>
+
+            {selectedTariff ? (
+              <div
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: 6,
+                  background: "#ffffff",
+                  border: "1px solid var(--border-strong)",
+                  fontSize: "0.875rem",
+                }}
+              >
+                <div style={{ fontWeight: 600, color: "var(--ink-dark)" }}>
+                  {selectedTariff.label}: ₹
+                  {selectedTariff.nightlyRate.toLocaleString("en-IN")} / night
+                  {nights > 0
+                    ? ` · Est. ₹${(
+                      selectedTariff.nightlyRate * nights
+                    ).toLocaleString("en-IN")} for ${nights} ${nights === 1 ? "night" : "nights"
+                    }`
+                    : ""}
+                </div>
+                {selectedTariff.inclusions.length > 0 ? (
+                  <div style={{ color: "var(--ink-muted)", marginTop: 4 }}>
+                    Includes: {selectedTariff.inclusions.join(" · ")}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </details>
 
@@ -385,6 +620,35 @@ export default function BookingEnquiryForm({
             </div>
           </div>
         </details>
+
+        <div className="enquiry-remember-box">
+          <label className="enquiry-remember-check">
+            <input
+              type="checkbox"
+              checked={rememberDetails}
+              onChange={(e) => {
+                setRememberDetails(e.target.checked);
+                setSavedNotice(null);
+              }}
+            />
+            <span>Remember my details on this device</span>
+          </label>
+          {hasSavedDetails ? (
+            <button
+              type="button"
+              className="enquiry-remember-clear"
+              onClick={handleClearSavedDetails}
+            >
+              Clear saved details
+            </button>
+          ) : null}
+        </div>
+
+        {savedNotice ? (
+          <p className="field__hint" role="status" style={{ fontSize: "0.85rem", color: "var(--accent-text)" }}>
+            {savedNotice}
+          </p>
+        ) : null}
 
         {error ? (
           <p className="enquiry-form__error" role="alert">

@@ -3,8 +3,8 @@ import Link from "next/link";
 import BreadcrumbBanner from "@/components/BreadcrumbBanner";
 import FaqAccordion from "@/components/FaqAccordion";
 import JsonLd from "@/components/JsonLd";
+import { FAQS } from "@/data/faqs";
 import { SITE_URL } from "@/data/site";
-import { fetchPublicBootstrap } from "@/lib/public-api";
 import {
   absoluteUrl,
   breadcrumbNode,
@@ -13,8 +13,6 @@ import {
   organizationNode,
   websiteNode,
 } from "@/lib/seo";
-
-export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
   path: "/faqs",
@@ -28,8 +26,7 @@ export const metadata: Metadata = buildMetadata({
     "Common guest questions regarding accommodations, amenities, check-in policies, and bookings at Hotel Ramodhya.",
 });
 
-export default async function FaqsPage() {
-  const { settings } = await fetchPublicBootstrap();
+export default function FaqsPage() {
   const pageUrl = absoluteUrl("/faqs");
   const jsonLd = {
     "@context": "https://schema.org",
@@ -72,7 +69,7 @@ export default async function FaqsPage() {
             </p>
           </div>
 
-          <FaqAccordion faqs={settings.faqs} />
+          <FaqAccordion faqs={FAQS} />
 
           <div className="section-footer-cta">
             <Link href="/contactus#booking-enquiry" className="btn btn-primary">

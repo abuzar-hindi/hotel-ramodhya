@@ -6,6 +6,7 @@ import Image from "next/image";
 import BreadcrumbBanner from "@/components/BreadcrumbBanner";
 import HeroSlider from "@/components/HeroSlider";
 import BookingEnquiryForm from "@/components/BookingEnquiryForm";
+import RoomTariffsList from "@/components/RoomTariffsList";
 import JsonLd from "@/components/JsonLd";
 import { BLOG_ARTICLES } from "@/data/blogs";
 import { SITE_CONFIG, SITE_URL } from "@/data/site";
@@ -241,6 +242,8 @@ export default async function DynamicSlugPage({
                 <h2>{room.name}</h2>
                 <p>{room.description}</p>
 
+                <RoomTariffsList tariffs={room.tariffs} />
+
                 {room.features.length > 0 ? (
                   <>
                     <h2>Room features</h2>
@@ -277,7 +280,7 @@ export default async function DynamicSlugPage({
                     </li>
                     <li>
                       See our{" "}
-                      <Link href="/refund-policy">Refund Policy</Link> and{" "}
+                      <Link href="/cancellation-policy">Cancellation Policy</Link> and{" "}
                       <Link href="/terms-and-conditions">Terms of Service</Link>{" "}
                       for full booking guidelines.
                     </li>

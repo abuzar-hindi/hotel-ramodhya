@@ -10,6 +10,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import FloatingActions from "@/components/FloatingActions";
 import AOSInitializer from "@/components/AOSInitializer";
+import FirstLoadIntro from "@/components/FirstLoadIntro";
 
 const newsreader = Newsreader({
   subsets: ["latin"],
@@ -51,6 +52,7 @@ export default async function RootLayout({
       className={`${newsreader.variable} ${dmSans.variable}`}
     >
       <body>
+        <FirstLoadIntro />
         {GTM_ID ? (
           <>
             <Script id="gtm-loader" strategy="afterInteractive">

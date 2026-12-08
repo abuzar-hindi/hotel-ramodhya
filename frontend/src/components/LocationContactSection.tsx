@@ -4,6 +4,7 @@ import BookingEnquiryForm from "@/components/BookingEnquiryForm";
 import type { RoomItem } from "@/data/rooms";
 import { SITE_CONFIG } from "@/data/site";
 import type { PublicSiteSettings } from "@/lib/public-api";
+import BrandedLoader from "@/components/BrandedLoader";
 
 export default function LocationContactSection({
   settings,
@@ -125,51 +126,31 @@ export default function LocationContactSection({
           </div>
 
           <div className="location-map-wrap location-map-wrap--inline">
-            <iframe
-              src={mapsEmbedUrl}
-              className="location-map-frame"
-              width="100%"
-              height="420"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="Hotel Ramodhya location map on Ram Path, Ayodhya"
-              allowFullScreen
-            />
-            <a
-              href={directionsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="location-map-directions"
-            >
-              Get directions{" "}
-              <i className="fas fa-external-link-alt" aria-hidden="true" />
-            </a>
+            {showEnquiryForm ? (
+              <div className="location-enquiry">
+                <Suspense
+                  fallback={
+                    <div className="enquiry-card">
+                      <BrandedLoader label="Loading booking enquiry form" compact />
+                    </div>
+                  }
+                >
+                  <BookingEnquiryForm
+                    rooms={rooms}
+                    heading="Room enquiry"
+                    description="Share your name and phone number; we’ll confirm availability with you."
+                    contactInfo={{
+                      name: hotelName,
+                      phonePrimary,
+                      email,
+                      whatsappUrl,
+                    }}
+                  />
+                </Suspense>
+              </div>
+            ) : null}
           </div>
         </div>
-
-        {showEnquiryForm ? (
-          <div className="location-enquiry">
-            <Suspense
-              fallback={
-                <div className="enquiry-card">
-                  <p>Loading booking enquiry form...</p>
-                </div>
-              }
-            >
-              <BookingEnquiryForm
-                rooms={rooms}
-                heading="Room enquiry"
-                description="Share your name and phone number; we’ll confirm availability with you."
-                contactInfo={{
-                  name: hotelName,
-                  phonePrimary,
-                  email,
-                  whatsappUrl,
-                }}
-              />
-            </Suspense>
-          </div>
-        ) : null}
       </div>
     </section>
   );

@@ -1,7 +1,14 @@
-import { ALL_AMENITIES, HOME_AMENITIES, type AmenityItem } from "@/data/amenities";
-import { FAQS, type FaqItem } from "@/data/faqs";
+import { cache } from "react";
+import type { AmenityCategoryGroup, AmenityItem } from "@/data/amenities";
+import { ATTRACTIONS, type AttractionItem } from "@/data/attractions";
 import { FULL_GALLERY_IMAGES, HOME_GALLERY_IMAGES, type GalleryImage } from "@/data/gallery";
-import { HOME_HERO_SLIDES, ROOMS, type HeroSlide, type RoomItem } from "@/data/rooms";
+import {
+  HOME_HERO_SLIDES,
+  ROOMS,
+  type HeroSlide,
+  type RoomItem,
+  type RoomTariffItem,
+} from "@/data/rooms";
 import { SITE_CONFIG } from "@/data/site";
 
 export interface PublicSiteSettings {
@@ -37,14 +44,198 @@ export interface PublicSiteSettings {
   heroSlides: HeroSlide[];
   homeGallery: GalleryImage[];
   fullGallery: GalleryImage[];
-  faqs: FaqItem[];
+}
+
+export interface PublicRoomsCatalogResult {
+  ok: boolean;
+  rooms: RoomItem[];
+  error?: string;
+}
+export interface PublicAmenitiesResult {
+  ok: boolean;
+  categories: AmenityCategoryGroup[];
+  amenities: AmenityItem[];
+  homeAmenities: AmenityItem[];
+  error?: string;
 }
 
 export interface PublicBootstrapData {
   rooms: RoomItem[];
+  amenityCategories: AmenityCategoryGroup[];
   homeAmenities: AmenityItem[];
   allAmenities: AmenityItem[];
+  amenitiesOk: boolean;
+  amenitiesError?: string;
+  attractions: AttractionItem[];
   settings: PublicSiteSettings;
+}
+
+async function fetchJson<T>(path: string, timeoutMs = 8000): Promise<T | null> {
+  const baseUrl = getPublicApiBaseUrl();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${baseUrl}${path}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export const fetchPublicBootstrap = cache(async (): Promise<PublicBootstrapData> => {
+  const data = await fetchJson<{
+    rooms?: BackendRoomDto[];
+    amenityCategories?: BackendAmenityCategoryDto[];
+    amenities?: BackendAmenityDto[];
+    attractions?: BackendAttractionDto[];
+    settings?: BackendSettingsDto | null;
+  }>("/api/public/bootstrap");
+
+  if (!data) {
+    return {
+      rooms: ROOMS,
+      amenityCategories: [],
+      homeAmenities: [],
+      allAmenities: [],
+      amenitiesOk: false,
+      amenitiesError: "Unable to load hotel amenities right now. Please try again.",
+      attractions: ATTRACTIONS,
+      settings: getFallbackSettings(),
+    };
+  }
+
+  const rooms = data.rooms ? data.rooms.map(mapRoomDto) : ROOMS;
+  const amenitiesOk = Array.isArray(data.amenities);
+  const allAmenities: AmenityItem[] = amenitiesOk
+    ? (data.amenities || []).map(mapAmenityDto)
+    : [];
+  const amenityCategories = Array.isArray(data.amenityCategories)
+    ? mapAmenityCategories(data.amenityCategories)
+    : [];
+  const homeAmenities = amenitiesOk ? extractHomeAmenities(allAmenities) : [];
+
+  const attractions: AttractionItem[] =
+    data.attractions && data.attractions.length > 0
+      ? data.attractions.map(mapAttractionDto)
+      : data.attractions
+      ? []
+      : ATTRACTIONS;
+
+  return {
+    rooms,
+    amenityCategories,
+    homeAmenities,
+    allAmenities,
+    amenitiesOk,
+    amenitiesError: amenitiesOk
+      ? undefined
+      : "Unable to load hotel amenities right now. Please try again.",
+    attractions,
+    settings: mapSettingsDto(data.settings ?? null),
+  };
+});
+
+export async function fetchPublicAmenities(
+  signal?: AbortSignal
+): Promise<PublicAmenitiesResult> {
+  const baseUrl = getPublicApiBaseUrl();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  const activeSignal = signal || controller.signal;
+
+  try {
+    const res = await fetch(`${baseUrl}/api/public/amenities`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: activeSignal,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        categories: [],
+        amenities: [],
+        homeAmenities: [],
+        error: "Unable to load hotel amenities right now. Please try again.",
+      };
+    }
+
+    const data = (await res.json()) as {
+      amenityCategories?: BackendAmenityCategoryDto[];
+      amenities?: BackendAmenityDto[];
+    };
+    const categories = mapAmenityCategories(data.amenityCategories);
+    const amenities = (data.amenities || []).map(mapAmenityDto);
+
+    return {
+      ok: true,
+      categories,
+      amenities,
+      homeAmenities: extractHomeAmenities(amenities),
+    };
+  } catch (err) {
+    if ((err as Error)?.name === "AbortError" && signal?.aborted) {
+      throw err;
+    }
+    return {
+      ok: false,
+      categories: [],
+      amenities: [],
+      homeAmenities: [],
+      error: "Unable to reach the hotel server to load amenities. Please try again.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchPublicRoomsCatalog(
+  signal?: AbortSignal
+): Promise<PublicRoomsCatalogResult> {
+  const baseUrl = getPublicApiBaseUrl();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  const activeSignal = signal || controller.signal;
+
+  try {
+    const res = await fetch(`${baseUrl}/api/public/rooms`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: activeSignal,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        rooms: [],
+        error: "Unable to load rooms right now. Please try again.",
+      };
+    }
+    const data = (await res.json()) as { rooms?: BackendRoomDto[] };
+    return {
+      ok: true,
+      rooms: (data.rooms || []).map(mapRoomDto),
+    };
+  } catch (err) {
+    if ((err as Error)?.name === "AbortError" && signal?.aborted) {
+      throw err;
+    }
+    return {
+      ok: false,
+      rooms: [],
+      error: "Unable to reach the hotel server to load rooms. Please try again.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function getPublicApiBaseUrl(): string {
@@ -72,16 +263,72 @@ interface BackendRoomDto {
   description?: string;
   highlights?: string[];
   features?: string[];
-  galleryImages?: { src: string; alt: string }[];
+  galleryImages?: { src: string; alt: string; label?: string }[];
+  tariffs?: RoomTariffItem[];
   seo?: RoomItem["seo"];
 }
 
 interface BackendAmenityDto {
-  id: string;
+  id?: string;
   name: string;
   description?: string;
   icon: string;
   showOnHome: boolean;
+  categoryId?: string;
+  categoryName?: string;
+}
+
+interface BackendAmenityCategoryDto {
+  id: string;
+  name: string;
+  sortOrder: number;
+  amenities?: BackendAmenityDto[];
+}
+
+function mapAmenityDto(dto: BackendAmenityDto): AmenityItem {
+  return {
+    id: dto.id,
+    name: dto.name,
+    description: dto.description || "",
+    icon: dto.icon || "",
+    categoryId: dto.categoryId,
+    categoryName: dto.categoryName,
+    showOnHome: Boolean(dto.showOnHome),
+  };
+}
+
+function mapAmenityCategories(
+  categories?: BackendAmenityCategoryDto[]
+): AmenityCategoryGroup[] {
+  if (!Array.isArray(categories)) return [];
+  return categories
+    .map((category) => ({
+      id: category.id,
+      name: category.name,
+      sortOrder: Number(category.sortOrder ?? 0),
+      amenities: Array.isArray(category.amenities)
+        ? category.amenities.map(mapAmenityDto)
+        : [],
+    }))
+    .filter((category) => category.amenities.length > 0);
+}
+
+function extractHomeAmenities(amenities: AmenityItem[]): AmenityItem[] {
+  const flagged = amenities.filter((amenity) => amenity.showOnHome);
+  return (flagged.length > 0 ? flagged : amenities).slice(0, 6);
+}
+
+interface BackendAttractionDto {
+  id: string;
+  title: string;
+  placeName?: string;
+  mapDestination?: string;
+  mapUrl?: string;
+  roadDistanceKm?: number | null;
+  subtitle?: string;
+  image?: string;
+  imageAlt?: string;
+  showOnHome?: boolean;
 }
 
 interface BackendSettingsDto {
@@ -103,7 +350,6 @@ interface BackendSettingsDto {
   cancellationPolicy?: string;
   heroSlides?: HeroSlide[];
   gallery?: Array<{ src: string; alt: string; showOnHome?: boolean }>;
-  faqs?: Array<{ question: string; answer: string }>;
 }
 
 function mapRoomDto(dto: BackendRoomDto): RoomItem {
@@ -139,14 +385,15 @@ function mapRoomDto(dto: BackendRoomDto): RoomItem {
       dto.galleryImages && dto.galleryImages.length > 0
         ? dto.galleryImages
         : [
-          {
-            src:
-              dto.cardImage ||
-              fallback?.cardImage ||
-              "/images/uploads/s_4931/premium_deluxe_room_1__3621.webp",
-            alt: dto.name,
-          },
-        ],
+            {
+              src:
+                dto.cardImage ||
+                fallback?.cardImage ||
+                "/images/uploads/s_4931/premium_deluxe_room_1__3621.webp",
+              alt: dto.name,
+            },
+          ],
+    tariffs: dto.tariffs || [],
     seo: dto.seo || {
       title: `${dto.name} | ${SITE_CONFIG.name}`,
       description: dto.shortSummary || dto.description || "",
@@ -156,6 +403,25 @@ function mapRoomDto(dto: BackendRoomDto): RoomItem {
       h1: dto.name,
       h2: "Comfortable Stay on Ram Path, Ayodhya",
     },
+  };
+}
+
+function mapAttractionDto(dto: BackendAttractionDto): AttractionItem {
+  return {
+    id: dto.id,
+    title: dto.title,
+    placeName: dto.placeName || dto.mapDestination || dto.title,
+    mapDestination: dto.mapDestination || dto.placeName || dto.title,
+    roadDistanceKm:
+      typeof dto.roadDistanceKm === "number" &&
+      Number.isFinite(dto.roadDistanceKm)
+        ? dto.roadDistanceKm
+        : null,
+    subtitle: dto.subtitle || "Ram Path, Ayodhya",
+    image: dto.image || "",
+    alt: dto.imageAlt || dto.title,
+    mapUrl: dto.mapUrl || "",
+    showOnHome: Boolean(dto.showOnHome),
   };
 }
 
@@ -178,7 +444,7 @@ function getFallbackSettings(): PublicSiteSettings {
     earlyCheckInPolicy:
       "Early check-in and late check-out are subject to room availability; valid government-issued photo ID proof is mandatory for all guests at check-in.",
     cancellationPolicy:
-      "Free cancellation window and refund terms apply as per our Refund Policy.",
+      "Free cancellation window and refund terms apply as per our Cancellation Policy.",
     logo: SITE_CONFIG.logo,
     brandLogo: SITE_CONFIG.brandLogo,
     ogImage: SITE_CONFIG.ogImage,
@@ -192,7 +458,6 @@ function getFallbackSettings(): PublicSiteSettings {
     heroSlides: HOME_HERO_SLIDES,
     homeGallery: HOME_GALLERY_IMAGES,
     fullGallery: FULL_GALLERY_IMAGES,
-    faqs: FAQS,
   };
 }
 
@@ -208,22 +473,14 @@ function mapSettingsDto(dto: BackendSettingsDto | null): PublicSiteSettings {
   const homeGalleryFiltered =
     dto.gallery && dto.gallery.length > 0
       ? dto.gallery
-        .filter((g) => g.showOnHome)
-        .map((g) => ({ src: g.src, alt: g.alt }))
+          .filter((g) => g.showOnHome)
+          .map((g) => ({ src: g.src, alt: g.alt }))
       : [];
 
   const homeGallery =
     homeGalleryFiltered.length > 0
       ? homeGalleryFiltered
       : fullGallery.slice(0, 4);
-
-  const faqs: FaqItem[] =
-    dto.faqs && dto.faqs.length > 0
-      ? dto.faqs.map((f) => ({
-        question: f.question,
-        answerParts: [{ type: "text", value: f.answer }],
-      }))
-      : base.faqs;
 
   return {
     ...base,
@@ -249,71 +506,20 @@ function mapSettingsDto(dto: BackendSettingsDto | null): PublicSiteSettings {
         : base.heroSlides,
     homeGallery,
     fullGallery,
-    faqs,
-  };
-}
-
-async function fetchJson<T>(path: string): Promise<T | null> {
-  const baseUrl = getPublicApiBaseUrl();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 4000);
-  try {
-    const res = await fetch(`${baseUrl}${path}`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export async function fetchPublicBootstrap(): Promise<PublicBootstrapData> {
-  const data = await fetchJson<{
-    rooms?: BackendRoomDto[];
-    amenities?: BackendAmenityDto[];
-    settings?: BackendSettingsDto | null;
-  }>("/api/public/bootstrap");
-
-  if (!data) {
-    return {
-      rooms: ROOMS,
-      homeAmenities: HOME_AMENITIES,
-      allAmenities: ALL_AMENITIES,
-      settings: getFallbackSettings(),
-    };
-  }
-
-  const rooms = data.rooms ? data.rooms.map(mapRoomDto) : ROOMS;
-  const allAmenities: AmenityItem[] = data.amenities
-    ? data.amenities.map((a) => ({ name: a.name, icon: a.icon }))
-    : ALL_AMENITIES;
-  const homeFiltered = data.amenities
-    ? data.amenities
-      .filter((a) => a.showOnHome)
-      .map((a) => ({ name: a.name, icon: a.icon }))
-    : [];
-  const homeAmenities =
-    homeFiltered.length > 0 ? homeFiltered : allAmenities.slice(0, 5);
-
-  return {
-    rooms,
-    homeAmenities,
-    allAmenities,
-    settings: mapSettingsDto(data.settings ?? null),
   };
 }
 
 export async function fetchPublicRoomBySlug(
-  slug: string
+  slug: string,
+  checkIn?: string,
+  checkOut?: string
 ): Promise<RoomItem | null> {
+  const qs = new URLSearchParams();
+  if (checkIn) qs.set("checkIn", checkIn);
+  if (checkOut) qs.set("checkOut", checkOut);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
   const data = await fetchJson<{ room?: BackendRoomDto }>(
-    `/api/public/rooms/${encodeURIComponent(slug)}`
+    `/api/public/rooms/${encodeURIComponent(slug)}${suffix}`
   );
   if (data?.room) {
     return mapRoomDto(data.room);

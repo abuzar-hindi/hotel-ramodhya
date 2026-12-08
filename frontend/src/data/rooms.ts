@@ -1,8 +1,20 @@
 export interface HeroSlide {
   src: string;
   alt: string;
+  label?: string;
   title?: string;
   subtitle?: string;
+}
+
+export interface RoomTariffItem {
+  id: string;
+  mealPlanCode: string;
+  label: string;
+  inclusions: string[];
+  nightlyRate: number;
+  validFrom?: string | null;
+  validTo?: string | null;
+  isDefault?: boolean;
 }
 
 export interface RoomItem {
@@ -21,7 +33,8 @@ export interface RoomItem {
   description: string;
   highlights: string[];
   features: string[];
-  galleryImages: { src: string; alt: string }[];
+  galleryImages: { src: string; alt: string; label?: string }[];
+  tariffs?: RoomTariffItem[];
   seo: {
     title: string;
     description: string;

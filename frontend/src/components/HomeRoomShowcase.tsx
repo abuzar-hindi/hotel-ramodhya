@@ -29,7 +29,16 @@ function RoomShowcaseRow({
       : [{ src: room.cardImage, alt: room.cardImageAlt }];
 
   const [photoIdx, setPhotoIdx] = useState(0);
+  const [failedSrcs, setFailedSrcs] = useState<Record<string, boolean>>({});
   const currentPhoto = photos[photoIdx] || photos[0];
+  const currentImgFailed = Boolean(currentPhoto && failedSrcs[currentPhoto.src]);
+
+  const tariffs = room.tariffs || [];
+  const defaultTariff =
+    tariffs.find((t) => t.isDefault) || tariffs[0];
+  const displayNightlyRate = defaultTariff
+    ? defaultTariff.nightlyRate
+    : room.displayedRate;
 
   const occupancyParts: string[] = [];
   if (typeof room.maxAdults === "number") {
@@ -47,14 +56,27 @@ function RoomShowcaseRow({
     <article className="room-showcase" data-aos="fade-up">
       <div className="room-showcase__gallery">
         <div className="room-showcase__stage">
-          <Image
-            src={currentPhoto.src}
-            alt={currentPhoto.alt || room.name}
-            width={880}
-            height={550}
-            sizes="(max-width: 1024px) 100vw, 55vw"
-            className="room-showcase__img"
-          />
+          {!currentImgFailed && currentPhoto?.src ? (
+            <Image
+              src={currentPhoto.src}
+              alt={currentPhoto.alt || room.name}
+              width={880}
+              height={550}
+              sizes="(max-width: 1024px) 100vw, 55vw"
+              className="room-showcase__img"
+              onError={() =>
+                setFailedSrcs((prev) => ({
+                  ...prev,
+                  [currentPhoto.src]: true,
+                }))
+              }
+            />
+          ) : (
+            <div className="room-row__img-fallback">
+              <i className="fas fa-bed fa-2x" aria-hidden="true" />
+              <span>{room.name}</span>
+            </div>
+          )}
         </div>
 
         {photos.length > 1 ? (
@@ -68,7 +90,7 @@ function RoomShowcaseRow({
                 className={`room-showcase__tab${idx === photoIdx ? " is-active" : ""}`}
                 onClick={() => setPhotoIdx(idx)}
               >
-                Photo {idx + 1}
+                {photo.label?.trim() || `Photo ${idx + 1}`}
               </button>
             ))}
           </div>
@@ -81,12 +103,16 @@ function RoomShowcaseRow({
             <h3 className="room-showcase__name">{room.name}</h3>
             <p className="room-showcase__loc">{room.hotelName} · Ram Path, Ayodhya</p>
           </div>
-          {typeof room.displayedRate === "number" && room.displayedRate > 0 ? (
+          {typeof displayNightlyRate === "number" && displayNightlyRate > 0 ? (
             <div className="room-showcase__rate">
               <div className="room-showcase__rate-val">
-                {formatRateINR(room.displayedRate)}
+                {formatRateINR(displayNightlyRate)}
               </div>
-              <p className="room-showcase__rate-label">per night (indicative)</p>
+              <p className="room-showcase__rate-label">
+                {tariffs.length > 1
+                  ? `per night (${defaultTariff?.mealPlanCode || "EP"} · ${tariffs.length} plans)`
+                  : "per night (indicative)"}
+              </p>
             </div>
           ) : null}
         </div>

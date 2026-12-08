@@ -251,6 +251,10 @@ export function MultiImageUploadField({
             replaceIdx !== null && nextItems[replaceIdx]?.alt
               ? nextItems[replaceIdx].alt
               : `${defaultAltPrefix} photo`,
+          label:
+            replaceIdx !== null
+              ? nextItems[replaceIdx]?.label || ""
+              : "",
           width: uploaded.width,
           height: uploaded.height,
         };

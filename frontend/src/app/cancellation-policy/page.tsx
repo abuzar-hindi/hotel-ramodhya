@@ -87,7 +87,7 @@ export default function RefundPolicyPage() {
               </li>
             </ul>
 
-            <h2>Refund Policy</h2>
+            <h2>Cancellation Policy</h2>
             <p>
               Refunds, if applicable, will be processed through the original
               payment method within a reasonable time period.

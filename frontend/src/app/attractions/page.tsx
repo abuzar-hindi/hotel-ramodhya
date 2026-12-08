@@ -3,8 +3,9 @@ import Link from "next/link";
 import BreadcrumbBanner from "@/components/BreadcrumbBanner";
 import AttractionsSection from "@/components/AttractionsSection";
 import JsonLd from "@/components/JsonLd";
-import { ATTRACTIONS } from "@/data/attractions";
+import { getAttractionDirectionsUrl } from "@/data/attractions";
 import { SITE_URL } from "@/data/site";
+import { fetchPublicBootstrap } from "@/lib/public-api";
 import {
   absoluteUrl,
   breadcrumbNode,
@@ -13,6 +14,8 @@ import {
   organizationNode,
   websiteNode,
 } from "@/lib/seo";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
   path: "/attractions",
@@ -26,7 +29,9 @@ export const metadata: Metadata = buildMetadata({
     "Discover famous temples, sacred ghats, and transit hubs easily accessible from Hotel Ramodhya on Ram Path.",
 });
 
-export default function AttractionsPage() {
+export default async function AttractionsPage() {
+  const { attractions, settings } = await fetchPublicBootstrap();
+  const hotelOrigin = `${settings.name}, ${settings.geo.latitude}, ${settings.geo.longitude}`;
   const pageUrl = absoluteUrl("/attractions");
   const jsonLd = {
     "@context": "https://schema.org",
@@ -48,13 +53,13 @@ export default function AttractionsPage() {
         "@type": "ItemList",
         "@id": `${pageUrl}#attractions`,
         name: "Top Attractions Near Hotel Ramodhya",
-        itemListElement: ATTRACTIONS.map((item, idx) => ({
+        itemListElement: attractions.map((item, idx) => ({
           "@type": "ListItem",
           position: idx + 1,
           item: {
             "@type": "TouristAttraction",
             name: item.title,
-            url: item.mapUrl,
+            url: item.mapUrl || getAttractionDirectionsUrl(item, hotelOrigin),
           },
         })),
       },
@@ -77,14 +82,18 @@ export default function AttractionsPage() {
 
       <main id="main-content">
         <AttractionsSection
-          attractions={ATTRACTIONS}
+          attractions={attractions}
           heading="Landmarks & destinations near Hotel Ramodhya"
           description="Experience the spiritual and cultural heritage of Ayodhya with convenient access from Jalpa Colony, Ram Path."
           variant="white"
           headingAs="h2"
+          hotelOrigin={hotelOrigin}
         />
 
-        <section className="section section--warm" style={{ paddingTop: "36px", paddingBottom: "48px" }}>
+        <section
+          className="section section--warm"
+          style={{ paddingTop: "36px", paddingBottom: "48px" }}
+        >
           <div className="site-container">
             <Link href="/rooms" className="btn btn-primary">
               Plan your stay on Ram Path

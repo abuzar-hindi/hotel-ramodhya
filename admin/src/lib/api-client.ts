@@ -1,4 +1,5 @@
 import type {
+  AmenityCategory,
   AmenityItem,
   AttractionItem,
   AvailabilityResponse,
@@ -136,12 +137,16 @@ export const adminApi = {
     });
   },
 
-  changePassword(currentPassword: string, newPassword: string) {
+  changePassword(
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ) {
     return apiRequest<{ ok: boolean; message: string; csrfToken: string }>(
       "/api/admin/auth/change-password",
       {
         method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
       }
     );
   },
@@ -503,14 +508,17 @@ export const adminApi = {
     );
   },
 
-  // Amenities
+  // Amenities & Categories
   listAmenities() {
-    return apiRequest<{ items: AmenityItem[] }>("/api/admin/amenities");
+    return apiRequest<{ categories: AmenityCategory[]; items: AmenityItem[] }>(
+      "/api/admin/amenities"
+    );
   },
 
   createAmenity(payload: {
     name: string;
     description: string;
+    categoryId: string;
     icon: MediaRef;
     showOnHome: boolean;
     isVisible: boolean;
@@ -526,6 +534,7 @@ export const adminApi = {
     payload: {
       name: string;
       description: string;
+      categoryId: string;
       icon: MediaRef;
       showOnHome: boolean;
       isVisible: boolean;
@@ -544,10 +553,52 @@ export const adminApi = {
   },
 
   reorderAmenities(orderedIds: string[]) {
-    return apiRequest<{ items: AmenityItem[] }>("/api/admin/amenities/reorder", {
-      method: "POST",
-      body: JSON.stringify({ orderedIds }),
-    });
+    return apiRequest<{ categories: AmenityCategory[]; items: AmenityItem[] }>(
+      "/api/admin/amenities/reorder",
+      {
+        method: "POST",
+        body: JSON.stringify({ orderedIds }),
+      }
+    );
+  },
+
+  createAmenityCategory(payload: { name: string }) {
+    return apiRequest<{ category: AmenityCategory }>(
+      "/api/admin/amenities/categories",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  updateAmenityCategory(id: string, payload: { name: string }) {
+    return apiRequest<{ category: AmenityCategory }>(
+      `/api/admin/amenities/categories/${id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  reorderAmenityCategories(orderedIds: string[]) {
+    return apiRequest<{ categories: AmenityCategory[] }>(
+      "/api/admin/amenities/categories/reorder",
+      {
+        method: "POST",
+        body: JSON.stringify({ orderedIds }),
+      }
+    );
+  },
+
+  deleteAmenityCategory(id: string) {
+    return apiRequest<{ ok: boolean }>(
+      `/api/admin/amenities/categories/${id}`,
+      {
+        method: "DELETE",
+      }
+    );
   },
 
   // Settings

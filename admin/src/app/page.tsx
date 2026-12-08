@@ -94,7 +94,7 @@ export default function DashboardPage() {
               <h1 className="page-head__title">Dashboard</h1>
             </div>
             <div className="page-head__actions">
-              {loading ? <RefreshingIndicator /> : null}
+              {loading ? <RefreshingIndicator label="Refreshing dashboard" /> : null}
               <Link href="/availability" className="btn btn-outline">
                 Check Availability
               </Link>

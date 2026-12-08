@@ -63,6 +63,17 @@ export default function SiteFooter({
               <i className="fas fa-directions" aria-hidden="true" /> Directions
             </a>
           </div>
+          <nav className="site-footer__socials" aria-label="Social media">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Contact Hotel Ramodhya on WhatsApp"
+              title="WhatsApp"
+            >
+              <i className="fab fa-whatsapp" aria-hidden="true" />
+            </a>
+          </nav>
         </div>
 
         <div className="site-footer__col">
@@ -98,7 +109,7 @@ export default function SiteFooter({
         </div>
 
         <div className="site-footer__col">
-          <h4 className="site-footer__heading">Explore &amp; Policies</h4>
+          <h4 className="site-footer__heading">Policies</h4>
           <ul className="site-footer__links">
             {FOOTER_QUICK_LINKS.map((link) => (
               <li key={link.href}>

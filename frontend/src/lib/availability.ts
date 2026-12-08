@@ -1,4 +1,4 @@
-import { ROOMS, type RoomItem } from "@/data/rooms";
+import { ROOMS, type RoomItem, type RoomTariffItem } from "@/data/rooms";
 import { getPublicApiBaseUrl } from "./public-api";
 
 export interface AvailabilityQuery {
@@ -6,6 +6,7 @@ export interface AvailabilityQuery {
   checkOut: string;
   adults: number;
   children: number;
+  mealPlan?: string;
 }
 
 export type RoomAvailabilityStatus =
@@ -39,14 +40,17 @@ export interface AvailabilityResult {
 export interface BookingEnquiryPayload {
   guestName: string;
   phone: string;
-  email: string;
+  email?: string;
   roomSlug: string;
   roomName: string;
+  tariffId?: string;
+  mealPlanCode?: string;
+  expectedNightlyRate?: number;
   checkIn: string;
   checkOut: string;
   adults: number;
   children: number;
-  notes: string;
+  notes?: string;
   website?: string;
   idempotencyKey?: string;
 }
@@ -151,6 +155,9 @@ export function buildAvailabilityQueryParams(
   if (typeof query.children === "number" && query.children >= 0) {
     params.set("children", String(query.children));
   }
+  if (query.mealPlan && query.mealPlan.trim()) {
+    params.set("mealPlan", query.mealPlan.trim().toUpperCase());
+  }
   return params.toString();
 }
 
@@ -178,6 +185,7 @@ export function parseAvailabilityFromParams(
   const checkOut = searchParams.get("checkOut") || "";
   const adultsRaw = Number(searchParams.get("adults") || "2");
   const childrenRaw = Number(searchParams.get("children") || "0");
+  const mealPlan = (searchParams.get("mealPlan") || "").trim().toUpperCase();
 
   return {
     checkIn: DATE_RE.test(checkIn) ? checkIn : undefined,
@@ -190,11 +198,28 @@ export function parseAvailabilityFromParams(
       Number.isFinite(childrenRaw) && childrenRaw >= 0 && childrenRaw <= 6
         ? childrenRaw
         : 0,
+    mealPlan: mealPlan || undefined,
     hasDates:
       DATE_RE.test(checkIn) &&
       DATE_RE.test(checkOut) &&
       calculateNights(checkIn, checkOut) > 0,
   };
+}
+
+export function filterTariffsForStayDates(
+  tariffs: RoomTariffItem[],
+  checkIn?: string,
+  checkOut?: string
+): RoomTariffItem[] {
+  if (!checkIn || !checkOut || calculateNights(checkIn, checkOut) <= 0) {
+    return tariffs;
+  }
+  const lastNight = addDays(checkOut, -1);
+  return tariffs.filter((t) => {
+    if (t.validFrom && checkIn < t.validFrom) return false;
+    if (t.validTo && lastNight > t.validTo) return false;
+    return true;
+  });
 }
 
 export async function lookupAvailability(
@@ -335,6 +360,8 @@ export async function submitBookingEnquiry(
 ): Promise<{
   mode: "backend" | "fallback";
   ok: boolean;
+  code?: string;
+  availableTariffs?: RoomTariffItem[];
   reference?: string;
   message: string;
 }> {
@@ -356,12 +383,18 @@ export async function submitBookingEnquiry(
       reference?: string;
       message?: string;
       error?: string;
+      code?: string;
+      details?: {
+        availableTariffs?: RoomTariffItem[];
+      };
     };
 
     if (!res.ok) {
       return {
         mode: "backend",
         ok: false,
+        code: data.code,
+        availableTariffs: data.details?.availableTariffs,
         message:
           data.error ||
           data.message ||

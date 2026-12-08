@@ -9,6 +9,7 @@ export interface MediaRef {
   url: string;
   publicId?: string;
   alt: string;
+  label?: string;
   width?: number;
   height?: number;
 }
@@ -115,10 +116,19 @@ export interface Enquiry {
   updatedAt: string;
 }
 
+export interface AmenityCategory {
+  id: string;
+  name: string;
+  sortOrder: number;
+  amenityCount?: number;
+}
+
 export interface AmenityItem {
   id: string;
   name: string;
   description: string;
+  categoryId: string;
+  categoryName?: string;
   icon: MediaRef;
   showOnHome: boolean;
   isVisible: boolean;

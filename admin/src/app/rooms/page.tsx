@@ -5,6 +5,7 @@ import { useAdminStore } from "@/components/AdminStoreProvider";
 import { CloseIcon } from "@/components/Icons";
 import { MultiImageUploadField } from "@/components/ImageUploadField";
 import { RefreshingIndicator, SectionLoader } from "@/components/LoadingState";
+import RowActionsMenu from "@/components/RowActionsMenu";
 import { RoomVisibilityBadge } from "@/components/StatusBadge";
 import { adminApi } from "@/lib/api-client";
 import { formatCurrencyINR, formatDisplayDate } from "@/lib/dates";
@@ -427,7 +428,9 @@ export default function RoomsPage() {
           <h1 className="page-head__title">Rooms</h1>
         </div>
         <div className="page-head__actions">
-          {loading && hasLoaded ? <RefreshingIndicator /> : null}
+          {loading && hasLoaded ? (
+            <RefreshingIndicator label="Refreshing room types" />
+          ) : null}
           <button
             type="button"
             className="btn btn-primary"
@@ -628,22 +631,24 @@ export default function RoomsPage() {
                                     ? "Active"
                                     : "Inactive"}
                               </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={() => openEditTariff(room, t)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-sm"
-                                onClick={() =>
-                                  setConfirmDeleteTariff({ room, tariff: t })
-                                }
-                              >
-                                Remove
-                              </button>
+                              <RowActionsMenu
+                                label={`${room.name}, ${t.label}`}
+                                items={[
+                                  {
+                                    label: "Edit",
+                                    onSelect: () => openEditTariff(room, t),
+                                  },
+                                  {
+                                    label: "Remove",
+                                    destructive: true,
+                                    onSelect: () =>
+                                      setConfirmDeleteTariff({
+                                        room,
+                                        tariff: t,
+                                      }),
+                                  },
+                                ]}
+                              />
                             </div>
                           </div>
                         ))}
@@ -922,6 +927,33 @@ export default function RoomsPage() {
                   pendingPublicIdsRef.current.add(publicId)
                 }
                 defaultAltPrefix={name || "Hotel Ramodhya Room"}
+                renderExtraFields={(_photo, idx) => (
+                  <div className="field">
+                    <label
+                      htmlFor={`rm-photo-label-${idx}`}
+                      className="field__label"
+                    >
+                      Photo label
+                    </label>
+                    <input
+                      id={`rm-photo-label-${idx}`}
+                      type="text"
+                      className="input"
+                      maxLength={120}
+                      placeholder="e.g. Bedroom"
+                      value={photos[idx]?.label || ""}
+                      onChange={(e) =>
+                        setPhotos((current) =>
+                          current.map((photo, index) =>
+                            index === idx
+                              ? { ...photo, label: e.target.value }
+                              : photo
+                          )
+                        )
+                      }
+                    />
+                  </div>
+                )}
               />
 
               {error ? (

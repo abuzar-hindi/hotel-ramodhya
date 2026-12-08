@@ -136,7 +136,9 @@ function BookingsContent() {
           <h1 className="page-head__title">Bookings</h1>
         </div>
         <div className="page-head__actions">
-          {loading && hasLoaded ? <RefreshingIndicator /> : null}
+          {loading && hasLoaded ? (
+            <RefreshingIndicator label="Refreshing bookings" />
+          ) : null}
           <button
             type="button"
             className="btn btn-primary"

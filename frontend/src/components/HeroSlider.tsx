@@ -96,7 +96,7 @@ export default function HeroSlider({
                 type="button"
                 key={slide.src}
                 className={`hero-slider__dot${idx === currentSlide ? " is-active" : ""}`}
-                aria-label={`Show photo ${idx + 1}`}
+                aria-label={`Show ${slide.label?.trim() || `photo ${idx + 1}`}`}
                 aria-current={idx === currentSlide ? "true" : undefined}
                 onClick={() => setCurrentSlide(idx)}
               />

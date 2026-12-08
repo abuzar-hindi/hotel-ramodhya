@@ -48,28 +48,6 @@ export default function HomeAboutShowcase({
               className="about-gallery__main-img"
             />
           </div>
-
-          <div className="about-gallery__thumbs" role="group" aria-label="Property preview photos">
-            {ABOUT_PHOTOS.map((photo, idx) => (
-              <button
-                key={photo.src}
-                type="button"
-                className={`about-gallery__thumb${idx === selectedIndex ? " is-active" : ""}`}
-                onClick={() => setSelectedIndex(idx)}
-                aria-pressed={idx === selectedIndex}
-              >
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  width={240}
-                  height={180}
-                  sizes="(max-width: 640px) 33vw, 180px"
-                  className="about-gallery__thumb-img"
-                />
-                <span className="about-gallery__thumb-label">{photo.label}</span>
-              </button>
-            ))}
-          </div>
         </div>
 
         <div className="intro-copy" data-aos="fade-left">
@@ -77,16 +55,6 @@ export default function HomeAboutShowcase({
             Warm hospitality on Ram Path, Ayodhya
           </h2>
           <div className="section-rule" />
-          <p>
-            Located at {settings.address}, {settings.name} offers peaceful,
-            air-conditioned rooms within easy reach of Shri Ram Mandir and
-            Ayodhya&apos;s transit hubs.
-          </p>
-          <p>
-            Our 24/7 front desk supports pilgrims, families, and business
-            travelers with smooth check-in, clean rooms, and practical everyday
-            comforts.
-          </p>
 
           <div className="intro-facts">
             <div className="intro-fact">
@@ -101,11 +69,15 @@ export default function HomeAboutShowcase({
             </div>
             <div className="intro-fact">
               <span className="intro-fact__label">Front Desk</span>
-              <span className="intro-fact__value">24/7 Reception &amp; travel help</span>
+              <span className="intro-fact__value">
+                24/7 Reception &amp; travel help
+              </span>
             </div>
             <div className="intro-fact">
               <span className="intro-fact__label">Premises</span>
-              <span className="intro-fact__value">Lift access &amp; CCTV secured</span>
+              <span className="intro-fact__value">
+                Lift access &amp; CCTV secured
+              </span>
             </div>
           </div>
 

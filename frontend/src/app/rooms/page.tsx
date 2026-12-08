@@ -4,7 +4,7 @@ import BreadcrumbBanner from "@/components/BreadcrumbBanner";
 import RoomsExplorer from "@/components/RoomsExplorer";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/data/site";
-import { fetchPublicBootstrap } from "@/lib/public-api";
+import { fetchPublicBootstrap, fetchPublicRoomsCatalog } from "@/lib/public-api";
 import {
   absoluteUrl,
   breadcrumbNode,
@@ -28,7 +28,11 @@ export const metadata: Metadata = buildMetadata({
 });
 
 export default async function RoomsPage() {
-  const { rooms, settings } = await fetchPublicBootstrap();
+  const [{ settings }, catalog] = await Promise.all([
+    fetchPublicBootstrap(),
+    fetchPublicRoomsCatalog(),
+  ]);
+  const rooms = catalog.rooms;
   const pageUrl = absoluteUrl("/rooms");
   const jsonLd = {
     "@context": "https://schema.org",
@@ -89,6 +93,8 @@ export default async function RoomsPage() {
         >
           <RoomsExplorer
             initialRooms={rooms}
+            initialCatalogOk={catalog.ok}
+            initialCatalogError={catalog.error}
             phonePrimary={settings.phonePrimary}
           />
         </Suspense>

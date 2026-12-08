@@ -83,7 +83,7 @@ export default function AvailabilityPage() {
         </div>
         {loading && data ? (
           <div className="page-head__actions">
-            <RefreshingIndicator label="Checking..." />
+            <RefreshingIndicator label="Checking availability" />
           </div>
         ) : null}
       </div>

@@ -54,6 +54,13 @@ const changePasswordSchema = z.object({
     .refine((val) => /[a-zA-Z]/.test(val) && /[0-9]/.test(val), {
       message: "New password must contain at least one letter and one number.",
     }),
+  confirmPassword: z
+    .string()
+    .min(1, "Please confirm your new password.")
+    .max(200),
+}).refine((value) => value.newPassword === value.confirmPassword, {
+  path: ["confirmPassword"],
+  message: "New password and confirmation do not match.",
 });
 
 const forgotPasswordSchema = z.object({
@@ -186,15 +193,13 @@ router.post(
   requireAdminAuth,
   requireCsrfProtection,
   asyncHandler(async (req: AuthenticatedAdminRequest, res) => {
-    const { currentPassword, newPassword } = changePasswordSchema.parse(
-      req.body
-    );
+    const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
     const admin = req.admin!;
     const currentSession = req.adminSession!;
 
     const matches = await verifyPassword(admin.passwordHash, currentPassword);
     if (!matches) {
-      throw new UnauthorizedError("Current password is incorrect.");
+      throw new BadRequestError("Current password is incorrect.");
     }
     if (currentPassword === newPassword) {
       throw new BadRequestError(

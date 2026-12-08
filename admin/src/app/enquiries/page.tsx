@@ -158,7 +158,7 @@ function EnquiriesContent() {
         </div>
         {loading && hasLoaded ? (
           <div className="page-head__actions">
-            <RefreshingIndicator />
+            <RefreshingIndicator label="Refreshing enquiries" />
           </div>
         ) : null}
       </div>

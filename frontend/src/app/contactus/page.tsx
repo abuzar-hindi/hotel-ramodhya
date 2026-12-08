@@ -136,13 +136,6 @@ export default async function ContactUsPage() {
               <h2 className="location-card__heading">
                 Hotel Location &amp; Directions
               </h2>
-              <p style={{ marginBottom: "18px" }}>
-                Hotel Ramodhya is located in Jalpa Colony along Ram Path,
-                Ayodhya — providing straightforward access for travelers arriving
-                from Ayodhya Dham Railway Station, Maharishi Valmiki
-                International Airport, and nearby temple routes.
-              </p>
-
               <div className="location-map-wrap location-map-wrap--inline">
                 <iframe
                   src={settings.mapsEmbedUrl}

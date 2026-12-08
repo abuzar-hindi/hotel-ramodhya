@@ -5,6 +5,8 @@ import { useAdminStore } from "@/components/AdminStoreProvider";
 import { CloseIcon } from "@/components/Icons";
 import { SingleImageUploadField } from "@/components/ImageUploadField";
 import { RefreshingIndicator, SectionLoader } from "@/components/LoadingState";
+import OrderControls from "@/components/OrderControls";
+import RowActionsMenu from "@/components/RowActionsMenu";
 import { RoomVisibilityBadge } from "@/components/StatusBadge";
 import { adminApi } from "@/lib/api-client";
 import type { AttractionItem, MediaRef } from "@/lib/types";
@@ -278,7 +280,9 @@ export default function AttractionsPage() {
           <h1 className="page-head__title">Attractions &amp; Directions</h1>
         </div>
         <div className="page-head__actions">
-          {loading && hasLoaded ? <RefreshingIndicator /> : null}
+          {loading && hasLoaded ? (
+            <RefreshingIndicator label="Refreshing attractions" />
+          ) : null}
           <button
             type="button"
             className="btn btn-primary"
@@ -348,27 +352,14 @@ export default function AttractionsPage() {
                       {items.map((item, idx) => (
                         <tr key={item.id}>
                           <td style={{ whiteSpace: "nowrap" }}>
-                            <div className="row-actions">
-                              <span className="cell-primary">#{idx + 1}</span>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                aria-label={`Move ${item.title} up`}
-                                disabled={idx === 0}
-                                onClick={() => void handleMove(idx, -1)}
-                              >
-                                Up
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                aria-label={`Move ${item.title} down`}
-                                disabled={idx === items.length - 1}
-                                onClick={() => void handleMove(idx, 1)}
-                              >
-                                Down
-                              </button>
-                            </div>
+                            <OrderControls
+                              position={idx + 1}
+                              count={items.length}
+                              label={item.title}
+                              onMove={(direction) =>
+                                void handleMove(idx, direction)
+                              }
+                            />
                           </td>
                           <td>
                             <div
@@ -433,29 +424,22 @@ export default function AttractionsPage() {
                             <RoomVisibilityBadge isPublished={item.isPublished} />
                           </td>
                           <td>
-                            <div className="row-actions">
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={() => openEdit(item)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={() => void handleToggleVisibility(item)}
-                              >
-                                {item.isPublished ? "Hide" : "Publish"}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-danger btn-sm"
-                                onClick={() => setConfirmDelete(item)}
-                              >
-                                Delete
-                              </button>
-                            </div>
+                            <RowActionsMenu
+                              label={item.title}
+                              items={[
+                                { label: "Edit", onSelect: () => openEdit(item) },
+                                {
+                                  label: item.isPublished ? "Hide" : "Publish",
+                                  onSelect: () =>
+                                    void handleToggleVisibility(item),
+                                },
+                                {
+                                  label: "Delete",
+                                  destructive: true,
+                                  onSelect: () => setConfirmDelete(item),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -469,7 +453,7 @@ export default function AttractionsPage() {
                       <div className="record-card__top">
                         <div>
                           <div className="cell-primary">
-                            #{idx + 1} · {item.title}
+                            {item.title}
                           </div>
                           <div className="cell-secondary">
                             {item.roadDistanceKm !== null
@@ -481,43 +465,30 @@ export default function AttractionsPage() {
                       </div>
 
                       <div className="record-card__actions">
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          disabled={idx === 0}
-                          onClick={() => void handleMove(idx, -1)}
-                        >
-                          Move Up
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          disabled={idx === items.length - 1}
-                          onClick={() => void handleMove(idx, 1)}
-                        >
-                          Move Down
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => openEdit(item)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-outline btn-sm"
-                          onClick={() => void handleToggleVisibility(item)}
-                        >
-                          {item.isPublished ? "Hide" : "Publish"}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          onClick={() => setConfirmDelete(item)}
-                        >
-                          Delete
-                        </button>
+                        <OrderControls
+                          position={idx + 1}
+                          count={items.length}
+                          label={item.title}
+                          onMove={(direction) =>
+                            void handleMove(idx, direction)
+                          }
+                        />
+                        <RowActionsMenu
+                          label={item.title}
+                          items={[
+                            { label: "Edit", onSelect: () => openEdit(item) },
+                            {
+                              label: item.isPublished ? "Hide" : "Publish",
+                              onSelect: () =>
+                                void handleToggleVisibility(item),
+                            },
+                            {
+                              label: "Delete",
+                              destructive: true,
+                              onSelect: () => setConfirmDelete(item),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   ))}

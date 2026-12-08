@@ -1,8 +1,9 @@
 export interface AttractionItem {
+  id?: string;
   title: string;
   placeName: string;
   mapDestination?: string;
-  roadDistanceKm?: number;
+  roadDistanceKm?: number | null;
   subtitle: string;
   image: string;
   alt: string;
@@ -10,10 +11,13 @@ export interface AttractionItem {
   showOnHome?: boolean;
 }
 
-export function getAttractionDirectionsUrl(item: AttractionItem): string {
+export function getAttractionDirectionsUrl(
+  item: AttractionItem,
+  hotelOrigin = "Hotel Ramodhya, 26.7747737, 82.1804063"
+): string {
   const query = new URLSearchParams({
     api: "1",
-    origin: "Hotel Ramodhya, 26.7747737, 82.1804063",
+    origin: hotelOrigin,
     destination: item.mapDestination || item.placeName || item.title,
   });
   return `https://www.google.com/maps/dir/?${query.toString()}`;
